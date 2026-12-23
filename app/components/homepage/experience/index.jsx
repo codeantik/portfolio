@@ -1,87 +1,35 @@
-// @flow strict
 
+import SectionHeading from "@/app/components/helper/section-heading";
 import { experiences } from "@/utils/data/experience";
-import Image from "next/image";
-import { BsPersonWorkspace } from "react-icons/bs";
-import experience from '../../../assets/lottie/code.json';
-import AnimationLottie from "../../helper/animation-lottie";
-import GlowCard from "../../helper/glow-card";
+import Link from "next/link";
 import FadeIn from "../../helper/fade-in";
 
 function Experience() {
   return (
-    <div id="experience" className="relative z-50 border-t my-12 lg:my-24 border-[#25213b]">
-      <Image
-        src="/section.svg"
-        alt="Hero"
-        width={1572}
-        height={795}
-        className="absolute top-0 -z-10"
-      />
-
-      <FadeIn direction="up" delay={0.05}>
-        <div className="flex justify-center my-5 lg:py-8">
-          <div className="flex  items-center">
-            <span className="w-24 h-[2px] bg-[#1a1443]"></span>
-            <span className="bg-[#1a1443] w-fit text-white p-2 px-5 text-xl rounded-md">
-              Experiences
-            </span>
-            <span className="w-24 h-[2px] bg-[#1a1443]"></span>
-          </div>
-        </div>
-      </FadeIn>
-
-      <div className="py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
-          <FadeIn direction="left" delay={0.1} className="flex justify-center items-start">
-            <div className="w-full h-full">
-              <AnimationLottie animationPath={experience} />
-            </div>
-          </FadeIn>
-
-          <div>
-            <div className="flex flex-col gap-6">
-              {
-                experiences.map((experience, i) => (
-                  <FadeIn key={experience.id} direction="right" delay={0.15 + i * 0.1}>
-                  <GlowCard identifier={`experience-${experience.id}`}>
-                    <div className="p-3 relative">
-                      <Image
-                        src="/blur-23.svg"
-                        alt="Hero"
-                        width={1080}
-                        height={200}
-                        className="absolute bottom-0 opacity-80"
-                      />
-                      <div className="flex justify-center">
-                        <p className="text-xs sm:text-sm text-[#16f2b3]">
-                          {experience.duration}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-x-8 px-3 py-5">
-                        <div className="text-violet-500  transition-all duration-300 hover:scale-125">
-                          <BsPersonWorkspace size={36} />
-                        </div>
-                        <div>
-                          <p className="text-base sm:text-xl mb-2 font-medium uppercase">
-                            {experience.title}
-                          </p>
-                          <p className="text-sm sm:text-base">
-                            {experience.company}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </GlowCard>
-                  </FadeIn>
-                ))
-              }
-            </div>
-          </div>
-        </div>
+    <section id="experience" className="relative z-50 py-20 lg:py-32">
+      <SectionHeading className="lg:text-right">Experience</SectionHeading>
+      <div className="grid grid-cols-1 gap-8 lg:gap-16 lg:grid-cols-[2fr_3fr]">
+        {/* The 3D cards rest here, see helper/anime-stage.jsx */}
+        <div data-rest="1.1" aria-hidden="true" className="h-64 lg:sticky lg:top-24 lg:h-[70vh]" />
+        <ol>
+          {experiences.map((experience, i) => (
+            <li key={experience.id}>
+              <FadeIn direction="right">
+                <div className="border-t border-paper/25 py-7">
+                  <p className={i ? "text-paper/75" : "text-gas"}>{experience.duration}</p>
+                  <h3 className="mt-1 text-5xl leading-none lg:text-7xl">{experience.url ? <Link href={experience.url} target="_blank" className="transition-colors hover:text-blood-bright">{experience.company}</Link> : experience.company}</h3>
+                  <p className="mt-2 text-2xl font-semibold">{experience.title}</p>
+                  <ul className="mt-4 max-w-[40rem] list-disc space-y-2 pl-5 text-paper/90 marker:text-blood-bright">
+                    {experience.points.map((point) => <li key={point}>{point}</li>)}
+                  </ul>
+                </div>
+              </FadeIn>
+            </li>
+          ))}
+        </ol>
       </div>
-    </div>
+    </section>
   );
-};
+}
 
 export default Experience;

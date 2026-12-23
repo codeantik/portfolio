@@ -1,13 +1,11 @@
 "use client";
-// @flow strict
 import { isValidEmail } from "@/utils/check-email";
-import axios from "axios";
 import { useState } from "react";
-import { TbMailForward } from "react-icons/tb";
-import { toast } from "react-toastify";
 
 function ContactForm() {
   const [error, setError] = useState({ email: false, required: false });
+  const [sent, setSent] = useState(false);
+  const [note, setNote] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [userInput, setUserInput] = useState({
     name: "",
@@ -35,96 +33,70 @@ function ContactForm() {
 
     try {
       setIsLoading(true);
-      const res = await axios.post(
-        `/api/contact`,
-        userInput
-      );
+      setNote("");
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userInput),
+      });
+      if (!res.ok) throw new Error();
 
-      toast.success("Message sent successfully!");
+      setNote("Sent. It is in his coat pocket now.");
+      setSent(true);
       setUserInput({
         name: "",
         email: "",
         message: "",
       });
-    } catch (error) {
-      toast.error(error?.response?.data?.message);
+    } catch {
+      setNote("The letter did not get through. Please try again, or email me directly.");
     } finally {
       setIsLoading(false);
     };
   };
 
   return (
-    <div>
-      <p className="font-medium mb-5 text-[#16f2b3] text-xl uppercase">Contact with me</p>
-      <div className="max-w-3xl text-white rounded-lg border border-[#464c6a] p-3 lg:p-5">
-        <p className="text-sm text-[#d3d8e8]">{"If you have any questions or concerns, please don't hesitate to contact me. I am open to any work opportunities that align with my skills and interests."}</p>
-        <div className="mt-6 flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <label className="text-base">Your Name: </label>
-            <input
-              className="bg-[#10172d] w-full border rounded-md border-[#353a52] focus:border-[#16f2b3] ring-0 outline-0 transition-all duration-300 px-3 py-2"
-              type="text"
-              maxLength="100"
-              required={true}
-              onChange={(e) => setUserInput({ ...userInput, name: e.target.value })}
-              onBlur={checkRequired}
-              value={userInput.name}
-            />
-          </div>
+    <form noValidate onSubmit={handleSendMail} className={`letter lg:rotate-1 ${sent ? "letter-gone" : ""}`} onAnimationEnd={(e) => e.target === e.currentTarget && setSent(false)}>
+      <p className="font-brush text-4xl font-bold">Dear Ankit,</p>
 
-          <div className="flex flex-col gap-2">
-            <label className="text-base">Your Email: </label>
-            <input
-              className="bg-[#10172d] w-full border rounded-md border-[#353a52] focus:border-[#16f2b3] ring-0 outline-0 transition-all duration-300 px-3 py-2"
-              type="email"
-              maxLength="100"
-              required={true}
-              value={userInput.email}
-              onChange={(e) => setUserInput({ ...userInput, email: e.target.value })}
-              onBlur={() => {
-                checkRequired();
-                setError({ ...error, email: !isValidEmail(userInput.email) });
-              }}
-            />
-            {error.email && <p className="text-sm text-red-400">Please provide a valid email!</p>}
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label className="text-base">Your Message: </label>
-            <textarea
-              className="bg-[#10172d] w-full border rounded-md border-[#353a52] focus:border-[#16f2b3] ring-0 outline-0 transition-all duration-300 px-3 py-2"
-              maxLength="500"
-              name="message"
-              required={true}
-              onChange={(e) => setUserInput({ ...userInput, message: e.target.value })}
-              onBlur={checkRequired}
-              rows="4"
-              value={userInput.message}
-            />
-          </div>
-          <div className="flex flex-col items-center gap-3">
-            {error.required && <p className="text-sm text-red-400">
-              All fiels are required!
-            </p>}
-            <button
-              className="flex items-center gap-1 hover:gap-3 rounded-full bg-gradient-to-r from-pink-500 to-violet-600 px-5 md:px-12 py-2.5 md:py-3 text-center text-xs md:text-sm font-medium uppercase tracking-wider text-white no-underline transition-all duration-200 ease-out hover:text-white hover:no-underline md:font-semibold"
-              role="button"
-              onClick={handleSendMail}
-              disabled={isLoading}
-            >
-              {
-                isLoading ?
-                <span>Sending Message...</span>:
-                <span className="flex items-center gap-1">
-                  Send Message
-                  <TbMailForward size={20} />
-                </span>
-              }
-            </button>
-          </div>
-        </div>
+      <div className="mt-6 grid gap-6 text-xl sm:grid-cols-2">
+        <label>
+          My name is
+          <input className="letter-field" type="text" autoComplete="name" maxLength="100" required value={userInput.name} onChange={(e) => setUserInput({ ...userInput, name: e.target.value })} onBlur={checkRequired} />
+        </label>
+        <label>
+          Write back to me at
+          <input
+            className="letter-field"
+            type="email"
+            autoComplete="email"
+            maxLength="100"
+            required
+            value={userInput.email}
+            aria-invalid={error.email}
+            aria-describedby="contact-email-error"
+            onChange={(e) => setUserInput({ ...userInput, email: e.target.value })}
+            onBlur={() => {
+              checkRequired();
+              setError({ ...error, email: Boolean(userInput.email) && !isValidEmail(userInput.email) });
+            }}
+          />
+          <span id="contact-email-error" role="alert" className="text-lg font-semibold text-blood">{error.email && "That address does not look right."}</span>
+        </label>
+        <label className="sm:col-span-2">
+          I am writing about
+          <textarea className="letter-field resize-none" name="message" rows="5" maxLength="500" required value={userInput.message} onChange={(e) => setUserInput({ ...userInput, message: e.target.value })} onBlur={checkRequired} />
+        </label>
       </div>
-    </div>
+
+      <div className="mt-6 flex items-center justify-between gap-6">
+        <p role="alert" className="text-lg font-semibold text-blood">{error.required ? "The letter needs a name, an address and a few words." : note}</p>
+        <button type="submit" disabled={isLoading} aria-label={isLoading ? "Sending" : "Send message"} className="seal shrink-0">
+          <svg aria-hidden="true" viewBox="0 0 40 24" className="mb-1 w-9 fill-paper"><path d="M2 12Q20 -5 38 12Q20 29 2 12Z" /><circle cx="20" cy="12" r="6" className="fill-blood" /></svg>
+          {isLoading ? "Sending" : "Send"}
+        </button>
+      </div>
+    </form>
   );
 };
 

@@ -1,41 +1,14 @@
 import { projectsData } from '@/utils/data/projects-data';
-import ProjectCard from './project-card';
-import Link from 'next/link';
-import FadeIn from '@/app/components/helper/fade-in';
+import SectionHeading from '@/app/components/helper/section-heading';
+import ProjectStack from './project-stack';
 
 const Projects = () => {
   return (
-    <div id="projects" className="relative z-50  my-12 lg:my-24">
-      <FadeIn direction="left" delay={0.05}>
-        <div className="sticky top-10">
-          <div className="w-[80px] h-[80px] bg-violet-100 rounded-full absolute -top-3 left-0 translate-x-1/2 filter blur-3xl  opacity-30"></div>
-          <div className="flex items-center justify-start relative">
-            <span className="bg-[#1a1443] absolute left-0  w-fit text-white px-5 py-3 text-xl rounded-md">
-              PROJECTS
-            </span>
-            <span className="w-full h-[2px] bg-[#1a1443]"></span>
-          </div>
-        </div>
-      </FadeIn>
-
-      <div className="pt-24">
-        <div className="flex flex-col gap-6">
-          {projectsData.slice(0, 4).map((project, index) => (
-            <div
-              id={`sticky-card-${index + 1}`}
-              key={index}
-              className="sticky-card w-full mx-auto max-w-2xl sticky"
-            >
-              <div className="box-border flex items-center justify-center rounded shadow-[0_0_30px_0_rgba(0,0,0,0.3)] transition-all duration-[0.5s]">
-                <Link href={project.code}>
-                  <ProjectCard project={project} />
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <section id="projects" className="relative z-50 py-20 lg:py-32">
+      <SectionHeading>Projects</SectionHeading>
+      <p className="-mt-6 mb-4 text-lg md:hidden">Swipe through the deck. Tap a card to open the project.</p>
+      <ProjectStack projects={projectsData} />
+    </section>
   );
 };
 

@@ -1,38 +1,8 @@
+// `proof` is what shows inside the moon.
 export const softSkills = [
-  {
-    id: 1,
-    title: "High-Velocity Mindset",
-    description:
-      "Pressure is fuel. Fast-changing requirements, tight timelines, and ambiguous specs are where I do my best work.",
-  },
-  {
-    id: 2,
-    title: "Zero-to-One Builder",
-    description:
-      "I get energized by blank canvases. From the first commit to production, I own the outcome — not just my slice of it.",
-  },
-  {
-    id: 3,
-    title: "Bias for Action",
-    description:
-      "Shipping beats debating. I move fast, gather real feedback, and iterate — momentum compounds over time.",
-  },
-  {
-    id: 4,
-    title: "Adaptable by Default",
-    description:
-      "Stack, domain, team size — I adjust without friction. New context is an opportunity, not an obstacle.",
-  },
-  {
-    id: 5,
-    title: "Product-Brained Engineer",
-    description:
-      "I think in user outcomes and business impact. Features ship to solve problems, not just to exist in the codebase.",
-  },
-  {
-    id: 6,
-    title: "IC & Force Multiplier",
-    description:
-      "I can put my head down and ship, or step up and elevate the team. I'm comfortable operating in both modes.",
-  },
+  { id: 1, proof: 'Sole owner', title: 'I own the whole thing', description: 'Data models, backend APIs, frontend, infrastructure, testing. For most of my time at Neki, the hard parts had one owner: me.' },
+  { id: 2, proof: '4 months', title: 'I get useful quickly', description: 'I joined Neki as one of two developers. Four months in, I had delivered half of Phase 2.' },
+  { id: 3, proof: 'Face to face', title: 'I sit with the client', description: "At Innowhyte I plan and deliver features directly with the client's engineering team, with no relay in between." },
+  { id: 4, proof: 'Half the bill', title: 'I watch the cost', description: "I cut Neki's AWS spending by 50%. A system nobody can afford to run is not reliable." },
+  { id: 5, proof: 'Every week', title: 'I check the answer', description: 'NimeCue tests its retrieval every week. NoCap validates its citations before it shows you a verdict.' },
 ];

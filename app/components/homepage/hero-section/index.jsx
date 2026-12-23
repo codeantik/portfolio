@@ -1,173 +1,71 @@
-// @flow strict
+"use client";
 
 import { personalData } from "@/utils/data/personal-data";
-import Image from "next/image";
+import { m, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import Link from "next/link";
+import { useRef } from "react";
 import { BsGithub, BsLinkedin } from "react-icons/bs";
-import { FaFacebook, FaTwitterSquare } from "react-icons/fa";
 import { MdDownload } from "react-icons/md";
-import { RiContactsFill } from "react-icons/ri";
-import { SiLeetcode } from "react-icons/si";
-import FadeIn from "@/app/components/helper/fade-in";
+import { Mist, Moon, Ridge } from "@/app/components/helper/night";
+import Secret from "@/app/components/helper/secret";
+import HeroCharacter from "./hero-character";
+import { InkBirds } from "./ink";
 
+const socials = [
+  { href: personalData.github, label: "GitHub", Icon: BsGithub },
+  { href: personalData.linkedIn, label: "LinkedIn", Icon: BsLinkedin },
+];
+
+// Opening shot: layers of night scenery that drift apart as you scroll away.
 function HeroSection() {
+  const ref = useRef(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress: scrolled } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const scrollYProgress = useSpring(scrolled, { stiffness: 120, damping: 28, restDelta: 0.0005 });
+  const depth = reduced ? 0 : 1;
+  const moonY = useTransform(scrollYProgress, [0, 1], [0, 260 * depth]);
+  const farY = useTransform(scrollYProgress, [0, 1], [0, 160 * depth]);
+  const heroY = useTransform(scrollYProgress, [0, 1], [0, 90 * depth]);
+  const textY = useTransform(scrollYProgress, [0, 1], [0, -80 * depth]);
+
   return (
-    <section className="relative flex flex-col items-center justify-between py-4 lg:py-12">
-      <Image
-        src="/hero.svg"
-        alt="Hero"
-        width={1572}
-        height={795}
-        className="absolute -top-[98px] -z-10"
-      />
+    <section ref={ref} data-night="" className="night relative mx-[calc(50%-50vw)] overflow-clip text-paper">
+      <m.div data-moon="" style={{ y: moonY, x: "-50%" }} className="absolute left-1/2 top-[1%] w-[104vw] lg:top-[-3%] lg:w-[min(108svh,74vw)]">
+        <Moon className="moon-rise w-full" />
+      </m.div>
+      <InkBirds />
+      <m.div style={{ y: farY }} className="absolute inset-0"><Ridge far className="h-[38%]" /></m.div>
+      <Mist className="h-1/2" />
 
-      <div className="grid grid-cols-1 items-start lg:grid-cols-2 lg:gap-12 gap-y-8">
-        <FadeIn direction="left" delay={0.1} className="order-2 lg:order-1 flex flex-col items-start justify-center p-2 pb-20 md:pb-10 lg:pt-10">
-          <h1 className="text-3xl font-bold leading-10 text-white md:font-extrabold lg:text-[2.6rem] lg:leading-[3.5rem]">
-            Hello, <br />
-            This is {' '}
-            <span className=" text-pink-500">{personalData.name}</span>
-            {` , I'm a Professional `}
-            <span className=" text-[#16f2b3]">{personalData.designation}</span>
-            .
-          </h1>
-
-          <div className="my-12 flex items-center gap-5">
-            <Link
-              href={personalData.github}
-              target='_blank'
-              className="transition-all text-pink-500 hover:scale-125 duration-300"
-            >
-              <BsGithub size={30} />
-            </Link>
-            <Link
-              href={personalData.linkedIn}
-              target='_blank'
-              className="transition-all text-pink-500 hover:scale-125 duration-300"
-            >
-              <BsLinkedin size={30} />
-            </Link>
-            <Link
-              href={personalData.leetcode}
-              target='_blank'
-              className="transition-all text-pink-500 hover:scale-125 duration-300"
-            >
-              <SiLeetcode size={30} />
-            </Link>
+      {/* Composed like a tarot card: he stands in the middle, his name split either side of the hat. */}
+      <div className="relative mx-auto flex min-h-[calc(100svh-105px)] flex-col px-6 pb-28 sm:px-12 md:min-h-[calc(100svh-68px)] lg:block lg:max-w-[70rem] lg:pb-0 xl:max-w-[76rem] 2xl:max-w-[92rem]">
+        <m.h1 style={{ y: textY }} className="title-slam pointer-events-none relative z-20 order-2 flex gap-[0.22em] text-[min(19vw,34svh)] leading-[0.9] lg:absolute lg:inset-x-12 lg:top-[17%] lg:short:top-[6%] lg:z-0 lg:justify-between lg:gap-0 lg:text-[min(13.6vw,21svh)]">
+          {personalData.name.split(" ").map((word) => <span key={word}>{word} </span>)}
+        </m.h1>
+        <Secret id="cards" act="deal" label="Touch the cards" data-rest="0.62" className="z-20 right-0 top-2 h-40 w-40 lg:bottom-[20%] lg:right-12 lg:top-auto lg:h-[30svh] lg:w-[28svh]" />
+        <m.div style={{ y: heroY }} className="stage-figure relative order-1 h-[50svh] min-h-[19rem] lg:absolute lg:inset-x-0 lg:bottom-0 lg:top-6 lg:h-auto">
+          <div className="character-in absolute inset-0"><HeroCharacter /></div>
+        </m.div>
+        <m.div style={{ y: textY }} className="relative z-20 order-3 mt-4 lg:absolute lg:bottom-[29%] lg:short:bottom-[24%] lg:left-12 lg:mt-0 lg:max-w-[19rem]">
+          <p className="title-in text-2xl font-semibold leading-tight lg:text-3xl">{personalData.designation}</p>
+          <div className="title-in mt-6 flex flex-wrap gap-3">
+            <Link href="#contact" className="btn">Contact me</Link>
+            <Link target="_blank" href={personalData.resume} className="btn btn-line">Resume <MdDownload size={18} aria-hidden="true" /></Link>
           </div>
-
-          <div className="flex items-center gap-3">
-            <Link href="#contact" className="bg-gradient-to-r to-pink-500 from-violet-600 p-[1px] rounded-full transition-all duration-300 hover:from-pink-500 hover:to-violet-600">
-              <button className="px-3 text-xs md:px-8 py-3 md:py-4 bg-[#0d1224] rounded-full border-none text-center md:text-sm font-medium uppercase tracking-wider text-[#ffff] no-underline transition-all duration-200 ease-out  md:font-semibold flex items-center gap-1 hover:gap-3">
-                <span>Contact me</span>
-                <RiContactsFill size={16} />
-              </button>
-            </Link>
-
-            <Link className="flex items-center gap-1 hover:gap-3 rounded-full bg-gradient-to-r from-pink-500 to-violet-600 px-3 md:px-8 py-3 md:py-4 text-center text-xs md:text-sm font-medium uppercase tracking-wider text-white no-underline transition-all duration-200 ease-out hover:text-white hover:no-underline md:font-semibold" role="button" target="_blank" href={personalData.resume}
-            >
-              <span>Get Resume</span>
-              <MdDownload size={16} />
-            </Link>
+          <div className="title-in mt-4 flex gap-2">
+            {socials.map(({ href, label, Icon }) => (
+              <Link key={label} href={href} target="_blank" aria-label={label} className="grid h-11 w-11 place-items-center transition hover:text-gas"><Icon size={28} /></Link>
+            ))}
           </div>
-
-        </FadeIn>
-        <FadeIn direction="right" delay={0.2} className="order-1 lg:order-2 from-[#0d1224] border-[#1b2c68a0] relative rounded-lg border bg-gradient-to-r to-[#0a0d37]">
-          <div className="flex flex-row">
-            <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-pink-500 to-violet-600"></div>
-            <div className="h-[1px] w-full bg-gradient-to-r from-violet-600 to-transparent"></div>
-          </div>
-          <div className="px-4 lg:px-8 py-5">
-            <div className="flex flex-row space-x-2">
-              <div className="h-3 w-3 rounded-full bg-red-400"></div>
-              <div className="h-3 w-3 rounded-full bg-orange-400"></div>
-              <div className="h-3 w-3 rounded-full bg-green-200"></div>
-            </div>
-          </div>
-          <div className="overflow-hidden border-t-[2px] border-indigo-900 px-4 lg:px-8 py-4 lg:py-8">
-            <code className="font-mono text-xs md:text-sm lg:text-base">
-              <div className="blink">
-                <span className="mr-2 text-pink-500">const</span>
-                <span className="mr-2 text-white">coder</span>
-                <span className="mr-2 text-pink-500">=</span>
-                <span className="text-gray-400">{'{'}</span>
-              </div>
-              <div>
-                <span className="ml-4 lg:ml-8 mr-2 text-white">name:</span>
-                <span className="text-gray-400">{`'`}</span>
-                <span className="text-amber-300">Ankit Singh (codeantik)</span>
-                <span className="text-gray-400">{`',`}</span>
-              </div>
-              {/* <div className="ml-4 lg:ml-8 mr-2">
-                <span className=" text-white">skills:</span>
-                <span className="text-gray-400">{`['`}</span>
-                <span className="text-amber-300">React</span>
-                <span className="text-gray-400">{"', '"}</span>
-                <span className="text-amber-300">NextJS</span>
-                <span className="text-gray-400">{"', '"}</span>
-                <span className="text-amber-300">Redux</span>
-                <span className="text-gray-400">{"', '"}</span>
-                <span className="text-amber-300">Express</span>
-                <span className="text-gray-400">{"', '"}</span>
-                <span className="text-amber-300">NestJS</span>
-                <span className="text-gray-400">{"', '"}</span>
-                <span className="text-amber-300">MySql</span>
-                <span className="text-gray-400">{"', '"}</span>
-                <span className="text-amber-300">MongoDB</span>
-                <span className="text-gray-400">{"', '"}</span>
-                <span className="text-amber-300">Docker</span>
-                <span className="text-gray-400">{"', '"}</span>
-                <span className="text-amber-300">AWS</span>
-                <span className="text-gray-400">{"'],"}</span>
-              </div> */}
-              <div>
-                <span className="ml-4 lg:ml-8 mr-2 text-white">hardWorker:</span>
-                <span className="text-orange-400">true</span>
-                <span className="text-gray-400">,</span>
-              </div>
-              <div>
-                <span className="ml-4 lg:ml-8 mr-2 text-white">quickLearner:</span>
-                <span className="text-orange-400">true</span>
-                <span className="text-gray-400">,</span>
-              </div>
-              <div>
-                <span className="ml-4 lg:ml-8 mr-2 text-white">problemSolver:</span>
-                <span className="text-orange-400">true</span>
-                <span className="text-gray-400">,</span>
-              </div>
-              <div>
-                <span className="ml-4 lg:ml-8 mr-2 text-green-400">hireable:</span>
-                <span className="text-orange-400">function</span>
-                <span className="text-gray-400">{'() {'}</span>
-              </div>
-              <div>
-                <span className="ml-8 lg:ml-16 mr-2 text-orange-400">return</span>
-                <span className="text-gray-400">{`(`}</span>
-              </div>
-              <div>
-                <span className="ml-12 lg:ml-24 text-cyan-400">this.</span>
-                <span className="mr-2 text-white">hardWorker</span>
-                <span className="text-amber-300">&amp;&amp;</span>
-              </div>
-              <div>
-                <span className="ml-12 lg:ml-24 text-cyan-400">this.</span>
-                <span className="mr-2 text-white">problemSolver</span>
-                <span className="text-amber-300">&amp;&amp;</span>
-              </div>
-              <div>
-                <span className="ml-12 lg:ml-24 text-cyan-400">this.</span>
-                <span className="mr-2 text-white">quickLearner</span>
- 
-              </div>
-              <div><span className="ml-8 lg:ml-16 mr-2 text-gray-400">{`);`}</span></div>
-              <div><span className="ml-4 lg:ml-8 text-gray-400">{`};`}</span></div>
-              <div><span className="text-gray-400">{`};`}</span></div>
-            </code>
-          </div>
-        </FadeIn>
+        </m.div>
       </div>
+
+      <Ridge clock className="pointer-events-none z-10 h-[16%] lg:h-[24%] min-h-[18.1vw]" />
+      <div aria-hidden="true" className="trick-dark"><i className="trick-lamp left-[2%] text-[#ff9a5c]" /><i className="trick-lamp right-[2%] text-blood-bright" /></div>
+      <div aria-hidden="true" className="letterbox top-0" />
+      <div aria-hidden="true" className="letterbox bottom-0" />
     </section>
   );
-};
+}
 
 export default HeroSection;

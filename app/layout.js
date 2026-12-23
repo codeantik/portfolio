@@ -1,30 +1,59 @@
-import { Inter } from 'next/font/google';
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { preload } from 'react-dom';
+import { Grenze, Grenze_Gotisch } from 'next/font/google';
 import Footer from './components/footer';
+import AnimeStage from './components/helper/anime-stage';
+import Eclipse from './components/helper/eclipse';
+import Secrets from './components/helper/secrets';
+import MotionRoot from './components/helper/motion-root';
+import Lantern from './components/helper/lantern';
 import ScrollToTop from './components/helper/scroll-to-top';
 import Navbar from './components/navbar';
-import './css/card.scss';
-import './css/globals.scss';
-const inter = Inter({ subsets: ['latin'] });
+import { SITE } from '@/utils/site';
+import './css/globals.css';
+
+const text = Grenze({ subsets: ['latin'], weight: ['400', '600'] });
+const gotisch = Grenze_Gotisch({ subsets: ['latin'], variable: '--font-gotisch' });
+
+const title = 'Ankit Singh | Lead Full Stack AI Engineer';
+const description = "Lead Full Stack AI Engineer building reliable production systems with TypeScript, Python and LLMs. See Ankit Singh's work at Innowhyte and Neki, plus live projects.";
 
 export const metadata = {
-  title: 'codeantik',
-  description:
-    "Welcome to the portfolio of codeantik! I'm a full-stack developer and AI enthusiast with a passion for learning and innovation. I thrive on tackling new challenges and collaborating with others to build impactful solutions. Always eager to grow, I embrace new technologies and opportunities to create something meaningful.",
+  metadataBase: new URL(SITE),
+  title: { default: title, template: '%s | Ankit Singh' },
+  description,
+  applicationName: 'Ankit Singh',
+  authors: [{ name: 'Ankit Singh', url: SITE }],
+  creator: 'Ankit Singh',
+  publisher: 'Ankit Singh',
+  category: 'technology',
+  alternates: { canonical: '/' },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
+  openGraph: { type: 'profile', firstName: 'Ankit', lastName: 'Singh', username: 'codeantik', siteName: 'Ankit Singh', locale: 'en_US', url: '/', title, description },
+  twitter: { card: 'summary_large_image', title, description },
+  formatDetection: { telephone: false },
 };
 
+export const viewport = { themeColor: '#150c18', colorScheme: 'dark' };
+
 export default function RootLayout({ children }) {
+  preload('/art/mystic-still.webp', { as: 'image', type: 'image/webp', fetchPriority: 'high' });
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        <ToastContainer />
-        <main className="min-h-screen relative mx-auto px-6 sm:px-12 lg:max-w-[70rem] xl:max-w-[76rem] 2xl:max-w-[92rem] text-white">
+    <html lang="en" className={gotisch.variable}>
+      <body className={text.className}>
+        {/* Content waits invisibly for its entrance; without scripts it simply shows. */}
+        <noscript><style>{'[style*="opacity:0"] { opacity: 1 !important; transform: none !important; }'}</style></noscript>
+        <MotionRoot>
+        <AnimeStage />
+        <Lantern />
+        <Eclipse />
+        <main className="min-h-screen relative mx-auto px-6 sm:px-12 lg:max-w-[70rem] xl:max-w-[76rem] 2xl:max-w-[92rem] text-paper">
           <Navbar />
           {children}
           <ScrollToTop />
         </main>
         <Footer />
+        <Secrets /> {/* last, so crawlers meet the name first and the hidden card at the end */}
+        </MotionRoot>
       </body>
     </html>
   );

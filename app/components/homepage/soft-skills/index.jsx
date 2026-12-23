@@ -1,84 +1,84 @@
-// @flow strict
+"use client";
 
+import SectionHeading from "@/app/components/helper/section-heading";
 import { softSkills } from "@/utils/data/soft-skills";
-import {
-  BsLightningChargeFill,
-  BsRocket,
-  BsSpeedometer2,
-  BsArrowRepeat,
-  BsLightbulbFill,
-  BsPeopleFill,
-} from "react-icons/bs";
-import FadeIn from "@/app/components/helper/fade-in";
-import GlowCard from "@/app/components/helper/glow-card";
+import { m, useReducedMotion } from "framer-motion";
+import { useRef, useState } from "react";
 
-const ICONS = [
-  BsLightningChargeFill,
-  BsRocket,
-  BsSpeedometer2,
-  BsArrowRepeat,
-  BsLightbulbFill,
-  BsPeopleFill,
-];
+const count = softSkills.length;
+const shadowAt = (i) => `${-16 - (i / (count - 1)) * 88}%`; // new moon to full moon
+const glide = { duration: 0.9, ease: [0.16, 1, 0.3, 1] };
 
-const ICON_COLORS = [
-  "text-yellow-400",
-  "text-pink-400",
-  "text-cyan-400",
-  "text-green-400",
-  "text-amber-400",
-  "text-violet-400",
-];
+// Five phases of one moon, each a claim with its proof. It turns by itself; tap a phase or swipe to choose.
+export default function SoftSkills() {
+  const [active, setActive] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const reduced = useReducedMotion();
+  const touchedAt = useRef(null);
+  const choose = (i) => {
+    setAuto(false);
+    setActive((i + count) % count);
+  };
+  const swipe = (e) => {
+    const from = touchedAt.current, to = e.changedTouches[0];
+    touchedAt.current = null;
+    if (!from) return;
+    const dx = to.clientX - from.x;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(to.clientY - from.y) * 1.5) choose(active - Math.sign(dx));
+  };
 
-function SoftSkills() {
   return (
-    <div id="soft-skills" className="relative z-50 border-t my-12 lg:my-24 border-[#25213b]">
-      <div className="flex justify-center -translate-y-[1px]">
-        <div className="w-3/4">
-          <div className="h-[1px] bg-gradient-to-r from-transparent via-violet-500 to-transparent w-full" />
+    <section id="soft-skills" className="phases relative z-50 py-20 lg:py-32">
+      <SectionHeading>Beyond the Code</SectionHeading>
+      <div
+        className="grid gap-8 md:grid-cols-[1.1fr_1fr] md:items-center lg:gap-16"
+        onTouchStart={(e) => (touchedAt.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+        onTouchEnd={swipe}
+      >
+        <div aria-hidden="true" className="phase-glow mx-auto w-[min(38svh,68vw)] md:order-2 md:w-[min(62svh,38vw,34rem)]">
+          <m.div initial={false} animate={{ rotate: active * 7 - 14 }} transition={glide} className="phase-moon">
+            <span className="absolute left-[16%] top-[18%] h-[20%] w-[26%] rounded-full bg-ink/15" />
+            <span className="absolute left-[60%] top-[60%] h-[24%] w-[22%] rounded-full bg-ink/15" />
+            <span className="absolute left-[26%] top-[70%] h-[11%] w-[15%] rounded-full bg-ink/15" />
+            <m.span initial={false} animate={{ x: shadowAt(active) }} transition={{ ...glide, duration: 1.4 }} className="absolute inset-[-2%] rounded-full bg-ink/90" />
+            {softSkills.map((skill, i) => (
+              <m.span key={skill.id} initial={false} animate={{ opacity: i === active ? 1 : 0, scale: i === active ? 1 : 0.86 }} transition={{ ...glide, delay: i === active ? 0.18 : 0, duration: i === active ? 0.9 : 0.25 }} className="absolute inset-0 grid place-items-center px-[12%] text-center font-brush text-[min(9svh,11vw)] font-bold leading-[0.9] md:text-[min(11svh,5.4vw)]">{skill.proof}</m.span>
+            ))}
+          </m.div>
         </div>
-      </div>
-
-      <FadeIn direction="up" delay={0.05}>
-        <div className="flex justify-center my-5 lg:py-8">
-          <div className="flex items-center">
-            <span className="w-24 h-[2px] bg-[#1a1443]"></span>
-            <span className="bg-[#1a1443] w-fit text-white p-2 px-5 text-xl rounded-md">
-              Beyond the Code
-            </span>
-            <span className="w-24 h-[2px] bg-[#1a1443]"></span>
+        <div>
+          {/* All five share one cell, so the page never jumps when they change. */}
+          <ul className="grid">
+            {softSkills.map((skill, i) => (
+              <m.li
+                key={skill.id}
+                aria-hidden={i !== active}
+                initial={false}
+                animate={{ opacity: i === active ? 1 : 0, y: i === active ? 0 : i < active ? -36 : 36, rotateX: i === active ? 0 : i < active ? 20 : -20 }}
+                transition={{ ...glide, delay: i === active ? 0.18 : 0, duration: i === active ? 0.9 : 0.25 }}
+                style={{ transformPerspective: 900 }}
+                className="col-start-1 row-start-1 origin-bottom-left"
+              >
+                <h3 className="text-[13vw] leading-[0.9] sm:text-7xl md:text-6xl lg:text-8xl">{skill.title}</h3>
+                <p className="mt-4 max-w-[32rem] text-xl lg:mt-6 lg:text-2xl">{skill.description}</p>
+              </m.li>
+            ))}
+          </ul>
+          <div role="group" aria-label="Choose a phase" className="mt-8 flex gap-2 lg:mt-12">
+            {softSkills.map((skill, i) => (
+              <button key={skill.id} type="button" aria-label={skill.title} aria-pressed={i === active} onClick={() => choose(i)} className="relative grid h-14 w-14 place-items-center">
+                <svg aria-hidden="true" viewBox="0 0 40 40" className={`w-9 transition-transform duration-500 ${i === active ? "scale-125" : ""}`}>
+                  <clipPath id={`phase-${i}`}><circle cx="20" cy="20" r="17" /></clipPath>
+                  <circle cx="20" cy="20" r="17" className="fill-blood" />
+                  <circle cx={20 - 6 - (i / (count - 1)) * 30} cy="20" r="17.5" clipPath={`url(#phase-${i})`} className="fill-ink" />
+                  <circle cx="20" cy="20" r="18" fill="none" strokeWidth="1.5" className={i === active ? "stroke-gas" : "stroke-paper/60"} />
+                </svg>
+                {auto && !reduced && i === active && <span className="phase-timer" onAnimationEnd={() => setActive((i + 1) % count)} />}
+              </button>
+            ))}
           </div>
         </div>
-      </FadeIn>
-
-      <div className="py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
-          {softSkills.map((skill, i) => {
-            const Icon = ICONS[i];
-            return (
-              <FadeIn key={skill.id} direction="up" delay={0.1 + i * 0.07}>
-                <GlowCard identifier={`soft-skill-${skill.id}`}>
-                  <div className="p-5 h-full flex flex-col gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className={`${ICON_COLORS[i]} transition-all duration-300 hover:scale-125`}>
-                        <Icon size={28} />
-                      </div>
-                      <h3 className="text-sm sm:text-base font-semibold text-white leading-tight">
-                        {skill.title}
-                      </h3>
-                    </div>
-                    <p className="text-gray-400 text-sm leading-relaxed">
-                      {skill.description}
-                    </p>
-                  </div>
-                </GlowCard>
-              </FadeIn>
-            );
-          })}
-        </div>
       </div>
-    </div>
+    </section>
   );
 }
-
-export default SoftSkills;

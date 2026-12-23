@@ -20,39 +20,62 @@ A `.env` file is required. The contact form API route (`app/api/contact/route.js
 ```
 EMAIL_ADDRESS=   # Gmail address to send/receive contact form emails
 GMAIL_PASSKEY=   # Gmail app password (not account password)
+NEXT_PUBLIC_SITE_URL=   # live address, used for shared-link previews (needed at build time)
 ```
 
 ## Key libraries
 
 | Library | Purpose |
 |---|---|
-| `framer-motion` | Scroll-reveal animations (`FadeIn` helper), project filter `AnimatePresence` |
-| `react-fast-marquee` | Dual-direction skills marquee (two rows, opposite directions) |
-| `lottie-react` | Loaded dynamically (SSR disabled) via `animation-lottie.jsx` |
-| `react-toastify` | Contact form toast notifications |
+| `next` 16, `react` 19 | App Router, Turbopack |
+| `tailwindcss` 4 | Configured in `app/css/globals.css` (`@theme`), no config file |
+| `framer-motion` | Entrances and self-playing scenes. Use `m.` (not `motion.`): `LazyMotion` in `helper/motion-root.jsx` loads the features later |
+| `lenis` | Smooth scrolling, shares its clock with the 3D layer |
+| `three` | Moon, fog, watchers and tarot cards (`helper/anime-stage.jsx`), loaded after the page. Import through `helper/three-parts.js` and add names there |
+| `react-icons` | UI icons |
+| `nodemailer` | Contact form email |
 
 ## Architecture
 
-Single-page Next.js 15 (App Router) portfolio. All sections render on the root `/` route as stacked components in `app/page.js`.
+Next.js 16 (App Router) portfolio. All sections render on the root `/` route as stacked components in `app/page.js`; each project also has a static page at `/projects/<slug>` (`app/projects/[slug]/page.js`).
 
 **Data layer** — all portfolio content lives as plain JS exports in `utils/data/`:
 - `personal-data.js` — name, bio, links, contact info
 - `projects-data.js` — project list with tools, repo URLs, demo URLs
-- `skills.js` — skills array (drives the marquee display)
-- `experience.js`, `educations.js`, `contactsData.js`
+- `project-stories.js` — the text of each project page, by slug. Take facts only from the project's own code and docs
+- `skills.js` — `skillGroups` rows and `learningData` cards
+- `experience.js`, `educations.js`, `certifications.js`, `soft-skills.js`, `secrets.js`
+
+The downloadable resume is `public/Ankit_Singh_Resume.pdf`, built from `~/Personal/resume/resume.tex`; keep the data files in line with it.
 
 To update portfolio content, only these data files need to change — no component edits required.
 
-**Animation pattern** — `app/components/helper/fade-in.jsx` is a `"use client"` wrapper around `framer-motion`'s `whileInView`. Import it in any server component to add scroll-reveal without converting the whole component to a client component. The hero section uses plain CSS animations (`hero-text-enter` / `hero-image-enter` in globals.scss) because it's above the fold and avoids hydration flashes.
+**Animation pattern** — `app/components/helper/fade-in.jsx` is a `"use client"` wrapper around `framer-motion`'s `whileInView`. Import it in any server component to add scroll-reveal without converting the whole component to a client component. The hero intro uses CSS animations in globals.css so it plays before hydration.
 
-**Projects filter** — `project-filter.jsx` is the only client component in the projects subtree. It receives `projectsData` as a serialisable prop from the server component `projects/index.jsx` and uses `AnimatePresence` + `layoutId` for animated category filtering.
+**Projects** — `projects/project-stack.jsx` (client) shows the first six entries of `projectsData` as tarot cards, with a button for any others (older ones are commented out in the data file). Order in the data file is the order on the page. Each card opens the project's page. Card art is keyed by project name in `project-art.jsx`. A new project needs a `slug`, a story and card art; the sitemap, `llms.txt` and structured data follow by themselves.
 
 **Path alias** — `@/` maps to the project root (via `jsconfig.json`), so `@/utils/data/personal-data` resolves from anywhere.
 
-**Styling** — Tailwind CSS for all layout/utility styles. Two SCSS files in `app/css/` handle card glow effects and global resets. The primary brand colors used throughout are `#16f2b3` (teal/green accent) and `#10172d` (dark background).
+**Theme** — a crimson moon over grey fog (Lord of Mysteries mood, original art). Colours are CSS variables in globals.css, used through Tailwind: `ink` (plum black), `paper` (lilac fog), `blood` / `blood-bright` (crimson; use the bright one for text on dark) and `gas` (absinthe, small signals only). Gold belongs to the mystic's eye and lens alone. Titles use Grenze Gotisch (`font-brush`, `helper/section-heading.jsx`), text uses Grenze.
 
-**Lottie animations** — `app/components/helper/animation-lottie.jsx` wraps `lottie-react` with `dynamic()` (SSR disabled) to avoid hydration errors. Animation JSON files are stored in `app/assets/lottie/`.
+**Section layouts** — the page is dark. `.fog-band` and `.moon-band` are full-width light and crimson sections, `.tarot` is the card frame (projects, portrait, learning cards), `.btn` the button. Neighbouring sections meet in rolling fog (`.fog-band` pseudo-elements) or on the curve of the moon. Prefer rules and type over boxed cards.
+
+**Smooth motion** — animate only transform and opacity; avoid letter-spacing, filters or background-position on large elements. Nothing important is tied to scroll position: scenes start when they come into view and play by themselves. `motion-root.jsx` marks sections out of sight with `data-away`, which pauses their CSS animations, and exports `jumpTo()`; use it instead of `scrollTo`. `helper/eclipse.jsx` handles links to sections and to other pages of the site: lids close over the page, the jump and its loading happen in the dark, an eye opens with the chapter's name, and the lids part. Its `travel()` is also used by the back-to-top moon, which flies instead.
+
+**The mystic** — a real 3D character, `public/art/mystic.glb` (1.3 MB, meshopt), with `mystic-still.webp` as his picture until it loads and under reduced motion. `helper/mystic.jsx` runs him (pointer, dragging, blinking), `mystic-rig.js` loads the model and poses it (two-bone reach for the arms, `HANDS` lists where a hand can go), `mystic-look.js` is the shading, and `mystic-mind.js` picks what he does on his own. Send `mystic:act` with an act name to make him do something. His front wears the original painting: blinks, glances and the smirk move its paint in the shader, in pixels of the 896x1200 painting. Hair and coat sway in the vertex shader (`SWAY`), and any change of `near`, `x` or `spin` makes him take real steps: `walk()` in the rig locks each foot to its spot in the scene until it swings, so move him at walking speed (`stride`) or he will run. Movement goes through `damp()` springs, never straight to a value. `open` parts his lips (and drops his jaw) and `talk` moves them without a voice. `smirk` (below 0 frowns), `grin`, `sad`, `brow`, `wide`, `squint`, `wink` and `pucker` are the rest of his face. `TICS` in `mystic.jsx` are the small gestures that happen by themselves. The Blender file and its build scripts are in `~/Personal/portfolio-art/mystic-3d/` (`layers3.py` cuts the paint, `detail.py` paints the coat front and gloves, `build3.py` shapes him to the painting's outline and `slim_` then narrows the frame to suit the head; hands, legs and skeleton: VRoid CC0 model). A changed model needs a new still. `helper/walker.jsx` is the walk cycle in the footer, and `helper/fade-in.jsx` the entrance of content.
+
+**The trick** — `hero-section/hero-character.jsx` runs it once per visit and from its button, about 35 seconds: the lights go down, he walks slowly out of the fog, breaks the glass in three blows and leans out through it, opens his pocket watch (`helper/watch.js`), shouts "It's time!" on the stroke of twelve, lifts his hat to let a ring of cards out, tips it in farewell and burns away, and small things from his world rain down (`hero-section/shower.js`, one canvas prepared at the start and removed at the end). `MARKS` in `mystic-mind.js` holds the timing for everything; the big moments and his steps sit on the beat of the score (`beat(n)`, 975 ms apart). `LANDINGS` says when each foot comes down and `march()` drives his legs from the clock, so they cannot drift from the soundtrack; change it together with `STEPS` in `mix.py`. `full` keeps him in the picture from hat to shoes during the walk. `lampsAt` gives the light on his two sides as he walks past the lamps, for both the shader (`lamps`) and the glow on the page (`.trick-lamp`). `trickPose` is one sum of slow overlapping curves (`soft`, `during`): keep it free of branches that jump. While `data-lit` is set, `.canvas-lead` in globals.css grows past his frame; that switch happens while the stage is black. `hero-section/trick.jsx` moves the cards, the dark, the glass, the lettering and the smoke.
+
+**Sound** — the show has one soundtrack, `public/sound/show.m4a`: his voice, his steps, the effects and the score, mixed beforehand by `~/Personal/portfolio-art/voice/mix.py` (Kokoro voice `am_michael`, Apache 2.0, pitched by `DEEP` in `perform.py`; steps, glass and laugh are CC0 recordings listed in `SOURCES.md` there). `helper/sound.js` starts it at the point the animation has reached. The script holds the time of every step and cue, so remix after changing `MARKS` or the walk, and copy the new `mouth.json` numbers into `helper/voice.js` for his lips; `SPOKEN` in `mystic-mind.js` says when each line begins. Sound is always on, but most browsers stay silent until the first click or key press; the soundtrack then joins in at the right moment. Outside the show only his footsteps sound, from `steps.m4a` (one recorded step every half second, left and right in turn), triggered by `walk()` in the rig (`onStep`).
+
+**Hands and cloth** — a place in `HANDS` with `grip` holds the hat: the gap between thumb and fingertips is measured in the hand itself and laid on the brim, so the contact survives changes to the model. The coat is a loose spring (`cloth`) applied in the vertex shader from each point's resting place (`rest`).
+
+**What floats** — four motifs, one per place: the watchers (eyes, in the 3D layer) in dark sections, and `helper/drift.jsx` for loose letters (contact), threads of fate (certifications) and moths (footer). Each stops while off screen.
+
+**Secrets** — `helper/secret.jsx` makes a drawn object answer when touched; the lines are in `utils/data/secrets.js` and `helper/secrets.jsx` counts them (localStorage) and shows the final card. The footer states the number of secrets.
+
+**3D layer** — `helper/anime-stage.jsx` runs one WebGL canvas behind the page and is directed by DOM attributes, listed at the top of that file: `data-night`, `data-moon`, `data-rest`, `data-nudge` and `data-storm` (`homepage/card-scene.jsx`). The watchers are the eyes that follow the pointer. With reduced motion or no WebGL it stays off and the SVG scenery in `helper/night.jsx` shows instead.
 
 **Contact form flow** — `ContactForm` (client component) POSTs to `/api/contact`, which uses Nodemailer with Gmail SMTP to send the message to `EMAIL_ADDRESS`.
 
-**Image hosting** — Remote images are served from Cloudinary (`res.cloudinary.com`) and dev.to CDN; both are allowlisted in `next.config.js`.
+**Search and sharing** — title, description and social tags are in `app/layout.js`, structured data in `app/page.js`, plus `app/sitemap.js`, `robots.js`, `manifest.js`, `opengraph-image.png` and `llms.txt/route.js` (the portfolio as plain text, built from the data files). All addresses come from `utils/site.js`. Icons: `app/icon.svg` is the source of `favicon.ico`, `apple-icon.png` and `public/icon-*.png`.
