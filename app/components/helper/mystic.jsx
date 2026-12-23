@@ -109,6 +109,7 @@ export default function Mystic({ alt, lead = false }) {
       cancelAnimationFrame(request);
       request = rig && seen ? requestAnimationFrame(tick) : 0;
     };
+    let retry, tries = 0;
     const start = async () => {
       try {
         const { createRig } = await import("./mystic-rig");
@@ -121,6 +122,7 @@ export default function Mystic({ alt, lead = false }) {
         run();
         if (lead) window.dispatchEvent(new Event("mystic:ready"));
       } catch (error) {
+        if (!stopped && ++tries < 4) return void (retry = setTimeout(start, tries * 2000)); // a dropped download
         console.warn("The 3D figure could not start, so the still picture stays.", error);
       }
     };
@@ -180,6 +182,7 @@ export default function Mystic({ alt, lead = false }) {
     canvas.addEventListener("webglcontextlost", lost);
     return () => {
       stopped = true;
+      clearTimeout(retry);
       cancelAnimationFrame(request);
       watcher.disconnect();
       window.removeEventListener("load", start);

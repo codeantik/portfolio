@@ -34,9 +34,17 @@ const HANDS = {
   snap: { at: V(0.235, 1.36, -0.3), fingers: V(-0.12, 1, -0.22), palm: V(-0.85, 0.1, -0.5), curl: 0.5, each: [-0.38, 0.06, 0.55, 0.7], press: 0.8 },
 };
 
+// mystic.bin is the gzipped .glb: Cloudflare does not compress .glb files itself.
+async function loadModel() {
+  const answer = await fetch("/art/mystic.bin");
+  if (!answer.ok) throw new Error(`mystic.bin: ${answer.status}`);
+  const file = await new Response(answer.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file, "");
+}
+
 export async function createRig(canvas, extra) {
+  const { scene: model } = await loadModel();
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
-  const { scene: model } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("/art/mystic.glb");
   const look = createLook();
   const scene = new THREE.Scene();
   const turning = new THREE.Group();

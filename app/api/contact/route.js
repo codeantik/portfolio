@@ -1,16 +1,27 @@
 import { isValidEmail } from '@/utils/check-email';
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
+import tls from 'node:tls';
 
 // Create and configure Nodemailer transporter
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
   host: 'smtp.gmail.com',
-  port: 587,
-  secure: false, 
+  port: 465,
+  secure: true,
   auth: {
     user: process.env.EMAIL_ADDRESS,
-    pass: process.env.GMAIL_PASSKEY, 
+    pass: process.env.GMAIL_PASSKEY,
+  },
+  // Nodemailer dials an IP address, which Cloudflare cannot match to Gmail's certificate, so connect by name.
+  getSocket({ host, port }, done) {
+    const socket = tls.connect({ host, port, servername: host });
+    socket.setTimeout(10000, () => socket.destroy(new Error('Gmail did not answer.')));
+    socket.once('error', done);
+    socket.once('secureConnect', () => {
+      socket.off('error', done);
+      socket.setTimeout(0);
+      done(null, { connection: socket, secured: true });
+    });
   },
 });
 
@@ -39,7 +50,7 @@ async function sendEmail(payload, message) {
   const { name, email, message: userMessage } = payload;
   
   const mailOptions = {
-    from: "Portfolio", 
+    from: { name: "Portfolio", address: process.env.EMAIL_ADDRESS },
     to: process.env.EMAIL_ADDRESS, 
     subject: `New Message From ${name}`, 
     text: message, 
