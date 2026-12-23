@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { isValidEmail } from '@/utils/check-email';
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 
@@ -14,6 +14,9 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+
+// What visitors type goes into an HTML email, so it must not be read as HTML.
+const escape = (text) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // HTML email template
 const generateEmailTemplate = (name, email, userMessage) => `
@@ -40,7 +43,7 @@ async function sendEmail(payload, message) {
     to: process.env.EMAIL_ADDRESS, 
     subject: `New Message From ${name}`, 
     text: message, 
-    html: generateEmailTemplate(name, email, userMessage), 
+    html: generateEmailTemplate(escape(name), escape(email), escape(userMessage)), 
     replyTo: email, 
   };
   
@@ -57,6 +60,10 @@ export async function POST(request) {
   try {
     const payload = await request.json();
     const { name, email, message: userMessage } = payload;
+    const fits = (text, max) => typeof text === 'string' && text.trim() && text.length <= max;
+    if (!fits(name, 100) || !fits(email, 100) || !fits(userMessage, 500) || !isValidEmail(email)) {
+      return NextResponse.json({ success: false, message: 'Name, a valid email and a message are needed.' }, { status: 400 });
+    }
 
     const message = `New message from ${name}\n\nEmail: ${email}\n\nMessage:\n\n${userMessage}\n\n`;
 

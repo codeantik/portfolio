@@ -1,0 +1,280 @@
+@import "tailwindcss";
+
+@custom-variant short (@media (max-height: 760px)); /* laptops and phones with little height */
+@theme inline {
+  --color-ink: rgb(var(--ink));
+  --color-paper: rgb(var(--paper));
+  --color-blood: rgb(var(--blood));
+  --color-blood-bright: rgb(var(--blood-bright));
+  --color-gas: rgb(var(--gas));
+  --font-brush: var(--font-gotisch), serif;
+}
+
+/* Theme: a crimson moon over grey fog. Every theme colour comes from here.
+   ink = plum black, paper = lilac fog, blood = moon crimson, gas = absinthe gaslight (small signals only).
+   The mystic's amber eye and lens are the only gold on the page. */
+:root {
+  --ink: 21 12 24; --paper: 228 222 234; --blood: 184 16 44; --blood-bright: 255 92 108; --gas: 206 222 98; --amber: 226 170 72;
+  --sky-top: #0d0710; --sky-mid: #1f0f24; --sky-low: #521735; --far: #3a1430; --mist: 200 186 214;
+}
+
+html {
+  scroll-padding-top: 5rem; /* clears the sticky nav */
+}
+
+
+/* Respect motion preferences — framer-motion checks useReducedMotion,
+   but this covers any CSS transitions/animations added directly */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Ink manga theme */
+html, body { overflow-x: clip; }
+@layer base {
+  h1, h2, h3 { font-family: var(--font-gotisch), serif; font-weight: 700; text-wrap: balance; }
+  p, li, dd { text-wrap: pretty; }
+  body { font-size: 1.2rem; line-height: 1.5; -webkit-tap-highlight-color: transparent; }
+  button:not(:disabled) { cursor: pointer; }
+  ::selection { background: rgb(var(--blood)); color: rgb(var(--paper)); }
+}
+/* Everything is sized in rem, so big monitors scale the whole page instead of leaving it small in the middle. */
+@media (min-width: 1600px) { html { font-size: clamp(16px, 0.35vw + 11px, 24px); } }
+.ink-bird { left: -60px; animation: fly linear infinite; }
+.ink-wing { transform-box: fill-box; transform-origin: center; animation: flap 0.5s ease-in-out infinite alternate; }
+.lantern { position: fixed; left: -28rem; top: -28rem; width: 56rem; height: 56rem; z-index: -5; pointer-events: none; transform: translate(50vw, 45vh); transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); will-change: transform; background: radial-gradient(closest-side, rgb(var(--blood-bright) / 0.2), rgb(var(--blood-bright) / 0.06) 50%, transparent); }
+.sigil { position: absolute; width: 130px; translate: -50% -50%; fill: none; stroke: rgb(var(--paper)); stroke-width: 1.6; mix-blend-mode: difference; animation: sigil 0.9s ease-out forwards; }
+@keyframes sigil { 0% { opacity: 0; scale: 0.2; rotate: -90deg; } 35% { opacity: 1; } 100% { opacity: 0; scale: 1.15; rotate: 25deg; } }
+@keyframes fly { to { transform: translate(110vw, -60px); } }
+@keyframes flap { to { transform: scaleY(0.35); } }
+@media (prefers-reduced-motion: reduce) {
+  .ink-bird { display: none; }
+  .ink-wing { animation: none; }
+}
+
+/* Manga panel system */
+body {
+  color: rgb(var(--paper));
+  background: rgb(var(--ink));
+}
+
+/* Full-width bands. Fog rolls in with soft edges; the moon cuts in on a slant. */
+.fog-band, .moon-band { margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%); }
+.fog-band { position: relative; color: rgb(var(--ink)); padding-block: 14rem 13rem; background: linear-gradient(transparent, rgb(var(--paper)) 12rem calc(100% - 12rem), transparent); }
+.fog-band::before, .fog-band::after { content: ""; position: absolute; left: 0; z-index: -1; width: 300vw; height: 24rem; pointer-events: none; background: radial-gradient(closest-side, rgb(var(--paper)), transparent) 0 0 / 50vw 100% repeat-x, radial-gradient(closest-side, rgb(var(--paper) / 0.75), transparent) 22vw 3rem / 33.333vw 80% repeat-x; animation: roll 38s linear infinite; will-change: transform; }
+.fog-band::before { top: -7rem; }
+.fog-band::after { bottom: -7rem; animation-direction: reverse; animation-duration: 46s; }
+@keyframes roll { to { transform: translateX(-100vw); } }
+.moon-band { color: rgb(var(--paper)); padding-block: calc(7rem + 7vw); background: radial-gradient(80% 60% at 50% 0, rgb(var(--blood-bright) / 0.28), transparent), rgb(var(--blood)); border-radius: 50% / 9vw; }
+.btn { display: inline-flex; min-height: 48px; align-items: center; gap: 0.6rem; padding: 0 1.6rem; font-size: 1.2rem; font-weight: 600; color: rgb(var(--ink)); background: rgb(var(--paper)); transition: background 0.2s, color 0.2s; }
+.btn:hover { background: rgb(var(--gas)); color: rgb(var(--ink)); }
+.btn-line { color: inherit; background: none; box-shadow: inset 0 0 0 2px currentColor; }
+.btn-dark { color: rgb(var(--paper)); background: rgb(var(--ink)); }
+:focus-visible { outline: 3px solid rgb(var(--gas)); outline-offset: 3px; }
+.fog-band :focus-visible { outline-color: rgb(var(--blood)); }
+.tarot { color: rgb(var(--ink)); background: rgb(var(--paper)); border: 10px solid rgb(var(--paper)); outline: 2px solid rgb(var(--ink)); outline-offset: -16px; border-radius: 14px; box-shadow: 0 24px 60px rgb(0 0 0 / 0.5); }
+.speed-lines {
+  background: repeating-conic-gradient(from 0deg at 50% 50%, currentColor 0deg 0.5deg, transparent 0.5deg 4deg);
+  mask-image: radial-gradient(closest-side, transparent 40%, #000 100%);
+  animation: speed 1.2s linear infinite;
+}
+.sfx { font-family: var(--font-gotisch), serif; color: rgb(var(--paper)); text-shadow: 6px 6px 0 rgb(var(--blood)); animation: thump 1.6s ease-in-out infinite; }
+@keyframes speed { to { rotate: 4deg; } }
+@keyframes thump { 0%, 70%, 100% { scale: 1; } 78% { scale: 1.18; } 86% { scale: 0.96; } }
+@media (prefers-reduced-motion: reduce) { .speed-lines, .sfx { animation: none; } }
+
+.droplet { position: absolute; bottom: 10%; aspect-ratio: 1; border-radius: 50%; border: 2px solid rgb(var(--ink)); background: radial-gradient(circle at 30% 30%, #fff 30%, rgba(255, 255, 255, 0.2)); animation: rise linear infinite; }
+@keyframes rise { 0% { translate: 0 0; opacity: 0; } 20% { opacity: 1; } 100% { translate: 14px -340px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .droplet { display: none; } }
+
+/* Anime night scenes */
+.night { background: linear-gradient(var(--sky-top), var(--sky-mid) 45%, var(--sky-low) 88%); }
+/* Once the 3D layer runs, it paints the sky and moon behind the page. */
+.gl [data-night] { background: none; }
+.gl [data-moon] { visibility: hidden; }
+.moon { will-change: transform; filter: drop-shadow(0 0 60px rgba(224, 36, 44, 0.55)); }
+.moon-rise { animation: moon-rise 1.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes moon-rise { from { translate: 0 45%; opacity: 0; } }
+.character-in { animation: character-in 1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; }
+@keyframes character-in { from { transform: translateY(70px); opacity: 0; } }
+.title-slam > span { display: inline-block; animation: title-slam 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both; }
+.title-slam > span + span { animation-delay: 0.3s; }
+@keyframes title-slam { from { opacity: 0; transform: translateY(45%) rotate(5deg); } }
+.title-in { animation: title-in 0.6s ease-out 0.45s both; }
+@keyframes title-in { from { opacity: 0; translate: -30px 0; } }
+.letterbox { position: absolute; inset-inline: 0; z-index: 30; height: 50%; transform-origin: top; background: #050507; pointer-events: none; animation: letterbox 0.8s cubic-bezier(0.8, 0, 0.2, 1) 0.05s forwards; }
+.letterbox.bottom-0 { transform-origin: bottom; }
+@keyframes letterbox { to { transform: scaleY(0); } }
+/* Slides one tile sideways, so the loop has no seam and only the compositor works. */
+.mist { position: absolute; top: 30%; bottom: -20%; left: 0; width: 200vw; background: radial-gradient(closest-side, rgb(var(--mist) / 0.32), transparent) 0 0 / 50vw 100% repeat-x; will-change: transform; animation: mist 24s linear infinite; }
+.mist-slow { top: 50%; bottom: -30%; opacity: 0.8; animation-duration: 40s; animation-direction: reverse; }
+@keyframes mist { to { transform: translateX(-50vw); } }
+@media (prefers-reduced-motion: reduce) { .letterbox { display: none; } .lantern { display: none; } }
+
+/* Characters */
+/* a painted glow behind him: a filter here would be redone on every frame he moves */
+.aura::before { content: ""; position: absolute; inset: -4% -12% 0; background: radial-gradient(closest-side, rgb(var(--amber) / 0.75), rgb(var(--amber) / 0.25) 55%, transparent); opacity: 0; scale: 0.8; transition: opacity 0.6s, scale 0.6s; }
+.revealed::before { opacity: 1; scale: 1; }
+.lamp { animation: lamp 5s infinite; }
+@keyframes lamp { 0%, 61%, 65%, 100% { opacity: 1; } 63% { opacity: 0.45; } }
+
+
+/* Ending walk */
+.street { position: absolute; bottom: 8.5%; left: 0; display: grid; grid-template-columns: 1fr 1fr; width: max(200%, 2000px); pointer-events: none; animation: street linear infinite; }
+.street > * { width: 100%; height: 100%; }
+.street-far { height: 34%; animation-duration: 90s; }
+.street-near { height: 44%; animation-duration: 22s; }
+@keyframes street { to { transform: translateX(-50%); } }
+.walk-body, .walk-arm, .walk-thigh, .walk-shin, .walk-tail { animation: 1.2s ease-in-out infinite; }
+.walk-body { animation-name: walk-bob; }
+.walk-thigh { transform-origin: 100px 200px; animation-name: walk-thigh; }
+.walk-shin { transform-origin: 101px 270px; animation-name: walk-shin; }
+.walk-arm { transform-origin: 103px 112px; animation-name: walk-arm; }
+.walk-tail { transform-origin: 100px 120px; animation-name: walk-tail; }
+.walk-late { animation-delay: -0.6s; }
+.walk-lens { animation: lamp 4s infinite; filter: drop-shadow(0 0 8px #e2aa48); }
+@keyframes walk-bob { 0%, 50%, 100% { transform: translateY(5px); } 25%, 75% { transform: none; } }
+@keyframes walk-thigh { 0%, 100% { transform: rotate(-24deg); } 25% { transform: rotate(-2deg); } 50% { transform: rotate(22deg); } 75% { transform: rotate(-14deg); } }
+@keyframes walk-shin { 0%, 100% { transform: rotate(2deg); } 25% { transform: rotate(3deg); } 50% { transform: rotate(14deg); } 75% { transform: rotate(52deg); } }
+@keyframes walk-arm { 0%, 100% { transform: translateY(4px) rotate(14deg); } 50% { transform: translateY(4px) rotate(-22deg); } }
+@keyframes walk-tail { 0%, 100% { transform: skewX(4deg); } 33% { transform: skewX(-5deg); } 66% { transform: skewX(7deg) scaleX(1.05); } }
+
+/* Project card art */
+.card-art { fill: none; stroke: rgb(var(--ink)); stroke-width: 3; }
+.card-art .solid { fill: rgb(var(--ink)); stroke: none; }
+.card-art .moon { fill: rgb(var(--blood)); stroke: none; }
+.card-art .fog { fill: rgb(var(--paper)); stroke: none; }
+.card-art .light { stroke: rgb(var(--paper)); }
+
+/* Section jumps, see helper/eclipse.jsx */
+.eclipse { position: fixed; inset: 0; z-index: 300; overflow: hidden; visibility: hidden; pointer-events: none; }
+.eclipse-disc { position: absolute; left: -100px; top: -100px; width: 200px; height: 200px; border-radius: 50%; transform: scale(0); }
+.eclipse-lid, .eclipse-eye, .eclipse-title { will-change: transform, opacity; }
+.eclipse-lid { position: absolute; left: -30vw; right: -30vw; top: 0; height: 66%; border-radius: 0 0 50% 50% / 0 0 30% 30%; background: rgb(var(--ink)); box-shadow: 0 0 22px 2px rgb(var(--blood-bright) / 0.7); transform: translateY(-100%); }
+.eclipse-lower { top: auto; bottom: 0; border-radius: 50% 50% 0 0 / 30% 30% 0 0; transform: translateY(100%); }
+.eclipse-eye { position: absolute; left: 50%; top: 40%; width: min(64vw, 26rem); translate: -50% -50%; opacity: 0; }
+.eclipse-title { position: absolute; inset: 56% 0 0; display: grid; place-items: start center; padding: 1rem; text-align: center; font: 700 min(14vw, 8rem)/0.9 var(--font-gotisch), serif; color: rgb(var(--paper)); opacity: 0; }
+[tabindex="-1"]:focus { outline: none; }
+
+/* The still portrait, before its shader takes over */
+.portrait-fade { mask-image: linear-gradient(#000 86%, transparent 99%), linear-gradient(90deg, transparent, #000 14% 86%, transparent); mask-composite: intersect; }
+
+/* Cards that turn over */
+.flip { perspective: 1200px; }
+.flip-inner { position: relative; display: block; aspect-ratio: 5 / 8; transform-style: preserve-3d; transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.4, 1); }
+.flip:hover .flip-inner { transform: translateY(-14px) rotateY(-10deg); }
+.flip .flip-inner[data-turned="true"] { transform: rotateY(180deg); }
+.flip:hover .flip-inner[data-turned="true"] { transform: translateY(-14px) rotateY(170deg); }
+.flip-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.6rem 1.1rem; backface-visibility: hidden; }
+.flip-front { align-items: flex-start; justify-content: space-between; padding: 2rem 1.6rem; transform: rotateY(180deg); }
+.tarot-back { color: rgb(var(--paper)); background: rgb(var(--ink)); border-color: rgb(var(--ink)); outline-color: rgb(var(--blood-bright)); }
+.tarot-back .card-art { stroke: rgb(var(--paper)); }
+.tarot-back .solid { fill: rgb(var(--paper)); }
+.tarot-back .fog { fill: rgb(var(--ink)); }
+@media (max-width: 640px) { .flip-front { padding: 1rem 0.8rem; } .flip-front > :last-child { font-size: 1.1rem; margin-top: 0.6rem; } .flip-face .font-brush { font-size: 1.4rem; } }
+
+/* Things that answer when touched, see helper/secret.jsx */
+.secret { position: absolute; cursor: pointer; }
+.secret::after { content: ""; position: absolute; inset: 22%; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--gas) / 0.4), transparent); opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+.secret:hover::after, .secret:focus-visible::after { opacity: 1; }
+.whisper { animation: whisper 4.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes whisper { 0% { opacity: 0; transform: translateY(24px); } 14%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+.clock-hands { transform-origin: 223px 82px; }
+[data-touched="clock"] .clock-hands { animation: unwind 2.4s cubic-bezier(0.7, 0, 0.2, 1); }
+@keyframes unwind { to { transform: rotate(-1080deg); } }
+[data-touched="walker"] .street-near .lamp { animation: none; opacity: 0.08; }
+[data-touched="walker"] .street { animation-play-state: paused; }
+.finale::backdrop { background: rgb(var(--ink) / 0.85); }
+.finale[open] { animation: finale 1.1s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes finale { from { opacity: 0; transform: perspective(1200px) rotateY(100deg) translateY(40px); } }
+
+/* Back to top */
+.pocket-moon { position: fixed; right: 1.25rem; bottom: 1.5rem; z-index: 70; width: 4.5rem; height: 4.5rem; display: grid; place-items: center; border-radius: 50%; background: rgb(var(--ink)); transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s, visibility 0.7s; }
+.pocket-moon-set { transform: translateY(7rem); opacity: 0; visibility: hidden; }
+.pocket-moon > svg { stroke: rgb(var(--paper)); stroke-width: 1.6; }
+.pocket-moon-disc { position: relative; width: 62%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: rgb(var(--blood)); box-shadow: 0 0 0 1px rgb(var(--blood-bright) / 0.7); }
+.pocket-moon-eye { position: absolute; inset: 0; fill: rgb(var(--paper)); transform: scaleY(0); transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.4, 1); }
+.pocket-moon-eye circle { fill: rgb(var(--ink)); }
+.pocket-moon:hover .pocket-moon-eye, .pocket-moon:focus-visible .pocket-moon-eye { transform: none; }
+@media (max-width: 640px) { .pocket-moon { right: 0.9rem; bottom: 1rem; width: 3.75rem; height: 3.75rem; } }
+
+/* Beyond the Code: one pinned night, five phases */
+.phase-moon { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: rgb(var(--blood)); }
+.phase-glow { box-shadow: 0 0 140px 10px rgb(var(--blood) / 0.55); border-radius: 50%; }
+
+/* Contact: a letter with a wax seal */
+.letter { position: relative; padding: clamp(1.5rem, 5vw, 3.5rem); color: rgb(var(--ink)); background: linear-gradient(rgb(var(--ink) / 0.07), transparent 1.2rem) 0 50% / 100% 50% no-repeat, rgb(var(--paper)); box-shadow: 0 30px 70px rgb(0 0 0 / 0.4); transform-origin: 50% 50%; }
+.letter-field { width: 100%; border-bottom: 2px solid rgb(var(--ink) / 0.55); background: none; padding: 0.3rem 0; font-weight: 600; outline: none; }
+.letter-field:focus { border-color: rgb(var(--blood)); box-shadow: 0 2px 0 rgb(var(--blood)); }
+.seal { display: grid; width: 7.5rem; height: 7.5rem; place-content: center; justify-items: center; border-radius: 47% 53% 51% 49% / 52% 47% 53% 48%; color: rgb(var(--paper)); background: radial-gradient(circle at 35% 30%, rgb(var(--blood-bright) / 0.55), transparent 45%), rgb(var(--blood)); box-shadow: inset 0 0 0 9px rgb(var(--ink) / 0.14), 0 8px 18px rgb(var(--ink) / 0.35); font: 700 1.5rem/1 var(--font-gotisch), serif; transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.4, 1); }
+.seal:hover { transform: rotate(-9deg) scale(1.06); }
+.seal:active { transform: scale(0.92); }
+.letter-gone { animation: letter-gone 1.9s cubic-bezier(0.6, 0, 0.3, 1); }
+@keyframes letter-gone { 35% { transform: perspective(1400px) rotateX(75deg) scale(0.8); opacity: 1; } 65% { transform: perspective(1400px) rotateX(75deg) translateY(-120vh) scale(0.3); opacity: 0; } 66% { transform: translateY(90px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+/* Smooth scrolling, see helper/motion-root.jsx */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+html:has(dialog[open]) { overflow: hidden; }
+/* Scenes out of sight rest, so only what you can see costs anything. */
+[data-away], [data-away] *, [data-away]::before, [data-away]::after, [data-away] *::before, [data-away] *::after { animation-play-state: paused !important; }
+
+/* The trick, see hero-section/trick.jsx */
+[data-trick] { overflow: visible; z-index: 70; }
+[data-lit] .stage-figure { z-index: 40; }
+/* Out of his picture: while the lights are out his canvas grows past the frame and loses its soft edge. */
+[data-lit] .canvas-lead { top: -45%; bottom: auto; left: calc(50% - min(150%, 50vw)); width: min(300%, 100vw); height: 265%; mask-image: linear-gradient(#000 82%, transparent); }
+@media (min-width: 1024px) { [data-lit] .canvas-lead { height: 148%; } }
+.trick-glass { position: absolute; left: 50%; top: 46%; z-index: 4; width: max(100vw, 110svh); aspect-ratio: 1; margin: calc(max(100vw, 110svh) / -2); overflow: visible; pointer-events: none; fill: rgb(var(--paper)); stroke: rgb(var(--paper)); stroke-width: 0.09; stroke-linejoin: round; }
+.trick-glass path { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.trick-dark { position: absolute; inset: -140px 0 0; z-index: 30; opacity: 0; background: rgb(var(--ink)); pointer-events: none; }
+.trick-shout { position: absolute; left: 50%; bottom: 9%; z-index: 5; display: grid; justify-items: center; translate: -50% 0; rotate: -6deg; white-space: nowrap; font-size: clamp(5rem, min(21vw, 27svh), 16rem); font-weight: 800; line-height: 0.74; color: rgb(var(--paper)); pointer-events: none; }
+.trick-word { display: flex; }
+.trick-its { justify-self: start; margin-left: 0.1em; font-size: 0.42em; }
+.trick-shout b { display: block; opacity: 0; font-weight: inherit; text-shadow: 0.035em 0.045em 0 rgb(var(--blood)); }
+.trick-slash { position: absolute; inset: 34% -14% 6%; background: rgb(var(--ink)); clip-path: polygon(0 58%, 22% 22%, 61% 12%, 100% 30%, 90% 52%, 97% 74%, 60% 88%, 24% 96%, 8% 80%); transform: scaleX(0); transform-origin: left; }
+.trick-ring { position: absolute; left: 50%; top: 45%; width: 150vmax; aspect-ratio: 1; margin: -75vmax; border-radius: 50%; border: 10px solid rgb(var(--blood-bright)); opacity: 0; pointer-events: none; }
+.trick-shower { position: absolute; inset: 0; z-index: 60; width: 100%; height: 100%; pointer-events: none; }
+.trick-lamp { position: absolute; bottom: -8%; width: 52%; height: 110%; opacity: 0; background: radial-gradient(closest-side, color-mix(in srgb, currentColor 78%, transparent), color-mix(in srgb, currentColor 26%, transparent) 55%, transparent); }
+.figure-stage { perspective: 1500px; }
+.figure-3d { transform-style: preserve-3d; transform-origin: 48% 42%; }
+.trick-card { position: absolute; left: 50%; top: 50%; aspect-ratio: 5 / 8; opacity: 0; transform-style: preserve-3d; pointer-events: none; will-change: transform; }
+.trick-face { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 6%; backface-visibility: hidden; color: rgb(var(--ink)); background: rgb(var(--paper)); border: 5px solid rgb(var(--paper)); outline: 2px solid rgb(var(--blood)); outline-offset: -9px; border-radius: 9px; }
+.trick-back { transform: rotateY(180deg); background: rgb(var(--ink)); border-color: rgb(var(--ink)); outline-color: rgb(var(--blood-bright)); }
+.trick-back .card-art { stroke: rgb(var(--paper)); }
+.trick-back .solid { fill: rgb(var(--paper)); }
+.trick-smoke { position: absolute; left: 50%; top: 45%; width: 46%; aspect-ratio: 1; margin: -23%; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, rgb(var(--mist) / 0.85), rgb(var(--mist) / 0.3) 55%, transparent); }
+
+/* Light sliding over a card as it tilts, see helper/tilt.jsx */
+.glare { position: relative; }
+.glare::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.4s; background: radial-gradient(22rem circle at var(--gx, 50%) var(--gy, 0%), rgb(255 255 255 / 0.6), transparent 70%); }
+.lift { transform: translateZ(0); transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.lift-low { --lift: 26px; } .lift-high { --lift: 64px; }
+@media (hover: hover) { .tilt:hover .glare::after { opacity: 1; } .tilt:hover .lift { transform: translateZ(var(--lift)); } }
+
+/* Beyond the Code: the timer on the current phase also turns the page */
+.phase-timer { position: absolute; inset: auto 20% 0; height: 3px; transform-origin: left; background: rgb(var(--gas)); animation: phase 6s linear forwards; }
+@keyframes phase { from { transform: scaleX(0); } }
+.phases:hover .phase-timer, .phases:focus-within .phase-timer { animation-play-state: paused; }
+
+/* Menu */
+.nav-link { position: relative; }
+.nav-link::after { content: ""; position: absolute; inset: auto 1rem 0.2rem; height: 2px; background: rgb(var(--blood-bright)); transform: scaleX(0); transform-origin: right; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.nav-link:hover::after, .nav-link[aria-current]::after { transform: none; transform-origin: left; }
+.menu { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; overflow-y: auto; color: rgb(var(--paper)); background: rgb(var(--ink)); }
+.menu[open] { animation: menu 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.menu[open] li { animation: menu-link 0.7s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 45ms + 80ms) both; }
+@keyframes menu { from { clip-path: circle(0 at calc(100% - 2.5rem) 2.25rem); } to { clip-path: circle(150% at calc(100% - 2.5rem) 2.25rem); } }
+@keyframes menu-link { from { opacity: 0; transform: perspective(700px) translateY(50%) rotateX(-60deg); } }
+
+/* Phones: the project deck shows no scrollbar, and the pocket moon takes less room. */
+.deck { scrollbar-width: none; }
+@media (max-width: 767px) { .pocket-moon { scale: 0.8; transform-origin: bottom right; } }

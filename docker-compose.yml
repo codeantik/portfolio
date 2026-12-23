@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.dev
-    container_name: demo-nextjs-dev
+    container_name: portfolio-dev
     environment:
       - WATCHPACK_POLLING=true
     volumes:
@@ -19,11 +19,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.prod
-    container_name: demo-nextjs
+      args:
+        - NEXT_PUBLIC_SITE_URL
+    container_name: portfolio
     ports:
       - "3005:3000"
     env_file:
       - .env
-
-volumes:
-  node_modules:

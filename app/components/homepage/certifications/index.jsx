@@ -1,96 +1,28 @@
-// @flow strict
 
+import Drift from "@/app/components/helper/drift";
+import SectionHeading from "@/app/components/helper/section-heading";
 import { certifications } from "@/utils/data/certifications";
-import Image from "next/image";
 import Link from "next/link";
-import { BsPatchCheckFill } from "react-icons/bs";
-import { HiExternalLink } from "react-icons/hi";
 import FadeIn from "@/app/components/helper/fade-in";
-import GlowCard from "@/app/components/helper/glow-card";
 
 function Certifications() {
   return (
-    <div id="certifications" className="relative z-50 border-t my-12 lg:my-24 border-[#25213b]">
-      <Image
-        src="/section.svg"
-        alt=""
-        width={1572}
-        height={795}
-        className="absolute top-0 -z-10"
-        aria-hidden="true"
-      />
-
-      <div className="flex justify-center -translate-y-[1px]">
-        <div className="w-3/4">
-          <div className="h-[1px] bg-gradient-to-r from-transparent via-violet-500 to-transparent w-full" />
-        </div>
-      </div>
-
-      <FadeIn direction="up" delay={0.05}>
-        <div className="flex justify-center my-5 lg:py-8">
-          <div className="flex items-center">
-            <span className="w-24 h-[2px] bg-[#1a1443]"></span>
-            <span className="bg-[#1a1443] w-fit text-white p-2 px-5 text-xl rounded-md">
-              Certifications
-            </span>
-            <span className="w-24 h-[2px] bg-[#1a1443]"></span>
-          </div>
-        </div>
-      </FadeIn>
-
-      <div className="py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
-          {certifications.map((cert, i) => (
-            <FadeIn key={cert.id} direction="up" delay={0.1 + i * 0.1}>
-              <GlowCard identifier={`cert-${cert.id}`}>
-                <div className="p-5 relative">
-                  <Image
-                    src="/blur-23.svg"
-                    alt=""
-                    width={1080}
-                    height={200}
-                    className="absolute bottom-0 opacity-60 pointer-events-none"
-                    aria-hidden="true"
-                  />
-
-                  <div className="relative z-10 flex items-start gap-4">
-                    {/* Issuer badge */}
-                    <div className="shrink-0 flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-violet-600 to-pink-500 shadow-lg">
-                      <BsPatchCheckFill size={22} className="text-white" />
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-[#16f2b3] font-semibold uppercase tracking-widest mb-1">
-                        {cert.issuer}
-                      </p>
-                      <h3 className="text-sm sm:text-base font-semibold text-white leading-snug mb-3">
-                        {cert.title}
-                      </h3>
-
-                      <div className="flex items-center justify-between flex-wrap gap-3">
-                        <span className="text-xs text-gray-400">
-                          Issued {cert.date}
-                        </span>
-                        <Link
-                          href={cert.credentialUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#16f2b3] hover:text-white transition-colors duration-200"
-                          aria-label={`View certificate for ${cert.title}`}
-                        >
-                          View credential
-                          <HiExternalLink size={14} aria-hidden="true" />
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </GlowCard>
+    <section id="certifications" className="relative z-50 pb-28 pt-12 lg:pb-40">
+      <Drift motif="threads" className="inset-y-0 left-[calc(50%-50vw)] -z-10 h-full w-screen" />
+      <SectionHeading>Certifications</SectionHeading>
+      <ul>
+        {certifications.map((cert) => (
+          <li key={cert.id}>
+            <FadeIn direction="up">
+              <Link href={cert.credentialUrl} target="_blank" rel="noopener noreferrer" className="group grid gap-2 border-t border-paper/25 py-7 lg:grid-cols-[1fr_auto] lg:items-baseline lg:gap-12">
+                <h3 className="text-3xl leading-tight transition-colors group-hover:text-blood-bright lg:text-5xl">{cert.title}</h3>
+                <p>{cert.issuer}, {cert.date}. <span className="underline underline-offset-4 group-hover:text-gas">View credential</span></p>
+              </Link>
             </FadeIn>
-          ))}
-        </div>
-      </div>
-    </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

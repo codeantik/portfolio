@@ -1,16 +1,36 @@
 export const personalData = {
-  name: 'ANKIT SINGH',
-  profile: '/profile.jpg',
-  designation: 'Software Engineer',
-  description: `Hi, I'm Ankit Singh (codeantik), a passionate Full Stack Developer from Ambikapur, India, specializing in scalable SaaS platforms and agentic AI systems. With a strong foundation in JavaScript and Python, I build dynamic web applications and LLM-powered agents using LangChain and LangGraph. I'm an avid competitive programmer with 2000+ problems solved, a Meta Hacker Cup Round 1 Qualifier, and always eager to explore new technologies. Open to opportunities that align with my skills in full-stack development and AI engineering.`,
+  name: 'Ankit Singh',
+  designation: 'Lead Full Stack AI Engineer',
+  quote: 'I build reliable production systems.',
+  summary: '3.5+ years across backend, frontend and AI. I plan it, build it, ship it, and stay to keep it running.',
+  story: [
+    {
+      arc: 'Origin',
+      title: 'Two thousand riddles',
+      text: 'I studied computer science at Lovely Professional University and solved more than 2,000 coding problems along the way. Then came Signzy, where I cut the average deployment time by 30%.',
+    },
+    {
+      arc: 'Training arc',
+      title: 'Three years inside Neki',
+      text: 'There were two developers, and I was one of them. Within four months I had delivered half of Phase 2. After that I architected the multi-tenant platform and, mostly as sole owner, carried it from a plan to production.',
+    },
+    {
+      arc: 'Current arc',
+      title: 'Answers that hold up',
+      text: 'At Innowhyte I lead development of an AI-powered tax and finance platform. A confident guess is worthless there, so every answer has to be grounded and verifiable.',
+    },
+  ],
+  sheet: [
+    ['Class', 'Full Stack AI Engineer'],
+    ['Rank', 'Lead'],
+    ['Guild', 'Innowhyte'],
+    ['Weapons', 'TypeScript, Python'],
+    ['Special move', 'Production LangGraph agents'],
+    ['Side quests', 'NimeCue, NoCap'],
+  ],
   email: 'ankitsinankitsin888000@gmail.com',
-  phone: '+919340091267',
-  address:
-    '497001, Rabindranath Tagore, Ward No-2, Ambikapur, Surguja, Chhattisgarh, India',
   github: 'https://github.com/codeantik',
   linkedIn: 'https://www.linkedin.com/in/codeantik',
-  leetcode: 'https://leetcode.com/codeantik_099/',
   devUsername: 'codeantik',
-  resume:
-    'https://drive.google.com/file/d/1PD19YpHHpyLRHVsnFTPOYRIA40po6EbS/view?usp=sharing',
+  resume: '/Ankit_Singh_Resume.pdf',
 };
