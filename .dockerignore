@@ -8,6 +8,7 @@ package-lock.json.backup
 
 # Ignore local development settings
 .env
+.dev.vars*
 .env.local
 .env.development.local
 .env.test.local
@@ -15,6 +16,9 @@ package-lock.json.backup
 
 # Ignore build output
 .next
+.cloudflare
+.vinext
+dist
 out
 build
 

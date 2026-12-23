@@ -61,6 +61,7 @@ export default function HeroCharacter() {
 
   return (
     <div className="relative flex h-full items-end justify-center">
+      <link rel="preload" as="fetch" href="/art/mystic.bin" crossOrigin="anonymous" fetchPriority="low" media="(prefers-reduced-motion: no-preference)" />
       <div ref={root} className={`aura figure-stage relative h-full w-full ${act === "performing" ? "revealed" : ""}`}>
         <Glass />
         <Character lead className={`figure-3d absolute inset-y-0 left-1/2 -translate-x-1/2 ${act === "here" ? "" : "pointer-events-none"}`}>
