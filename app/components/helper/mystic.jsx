@@ -25,7 +25,7 @@ export default function Mystic({ alt, lead = false }) {
     const canvas = canvasRef.current, box = canvas.parentElement;
     const mind = createMind();
     let ticAt = 0, tic = { from: 0, ms: 1, side: 1 };
-    const pose = { time: 0, breath: 0, blink: 0, shade: 0, gone: 0, spin: 0, near: 0, x: 0, orb: 0, laugh: 0, bow: 0, body: 0, turn: 0, nod: 0, tilt: 0, hat: 0, lift: 0, drop: 0, smirk: 0, open: 0, brow: 0, wide: 0, wink: 0, pucker: 0, sad: 0, grin: 0, inhale: 0, fidget: 0, snap: 0, lampL: 0, lampR: 0, watch: 0, lid: 0, hour: 0, ring: 0, flash: 0, swing: 0, gaze: [0, 0], right: ["rest", 0], left: ["rest", 0] };
+    const pose = { time: 0, breath: 0, blink: 0, shade: 0, gone: 0, veil: 0, stress: 0, clutch: 0, shake: 0, stretch: 0, press: 0, bite: 0, spin: 0, near: 0, x: 0, orb: 0, laugh: 0, bow: 0, body: 0, turn: 0, nod: 0, tilt: 0, hat: 0, lift: 0, drop: 0, smirk: 0, open: 0, brow: 0, wide: 0, wink: 0, pucker: 0, sad: 0, grin: 0, inhale: 0, fidget: 0, snap: 0, lampL: 0, lampR: 0, watch: 0, lid: 0, hour: 0, ring: 0, flash: 0, swing: 0, gaze: [0, 0], right: ["rest", 0], left: ["rest", 0] };
     const springs = {};
     let rig, stopped = false, seen = false, request = 0, last = 0;
     let trickAt = null, look = [0, 0], pointerAt = -Infinity, blinkAt = 1500, blinkFrom = -BLINK;
@@ -72,28 +72,33 @@ export default function Mystic({ alt, lead = false }) {
       // Speech moves the whole head a little, not only the lips.
       const spoken = want.spoken ?? 0;
       const away = Math.max(0, Math.cos(pose.spin)); // no neck-breaking looks over the shoulder
-      pose.gaze.forEach((v, i) => (pose.gaze[i] = damp((springs[`gaze${i}`] ??= [0, 0]), clamp(look[i] + dart[i] + (want.gaze?.[i] ?? 0)), 130, passed / 1000)));
-      to("turn", (look[0] * 0.5 * away + (want.turn ?? 0)) + Math.sin(now / 2300) * 0.03, 260);
-      to("nod", look[1] * 0.24 * away + (want.nod ?? 0) + add("nod") + spoken * 0.045 + Math.sin(now / 1700) * 0.014, 260);
-      to("tilt", (want.tilt ?? 0) + add("tilt") * tic.side + spoken * 0.02 - look[0] * 0.03, 300);
-      to("body", look[0] * 0.24 * away + (want.turn ?? 0) * 0.4 + Math.sin(now / 3100) * 0.03, 560);
+      const heed = 1 - (want.steady ?? 0); // how much of him follows the pointer
+      pose.gaze.forEach((v, i) => (pose.gaze[i] = damp((springs[`gaze${i}`] ??= [0, 0]), clamp(look[i] * heed + dart[i] + (want.gaze?.[i] ?? 0)), 130, passed / 1000)));
+      to("turn", (look[0] * 0.5 * away + Math.sin(now / 2300) * 0.03) * heed + (want.turn ?? 0), 260);
+      to("nod", look[1] * 0.24 * away * heed + (want.nod ?? 0) + add("nod") + spoken * 0.075 + Math.sin(now / 1700) * 0.014, trickAt !== null ? 190 : 260);
+      to("tilt", (want.tilt ?? 0) + add("tilt") * tic.side + spoken * 0.02 - look[0] * 0.03 * heed, 300);
+      to("body", look[0] * 0.24 * away * heed + (want.turn ?? 0) * 0.4 + Math.sin(now / 3100) * 0.03 * heed, 560);
       to("near", want.near ?? 0, fast ? 45 : 180);
       to("x", want.x ?? 0, 180);
       to("bow", want.bow ?? 0, 260);
       to("shade", want.shade ?? 0, fast ? 45 : 160);
       for (const key of ["hat", "lift"]) to(key, want[key] ?? 0, 140);
-      to("brow", (want.brow ?? 0) + add("brow") + spoken * 0.25 + 0.16 * Math.sin(now / 1900) * Math.sin(now / 730), 150);
+      to("brow", (want.brow ?? 0) + add("brow") + spoken * 0.35 + 0.16 * Math.sin(now / 1900) * Math.sin(now / 730), 150);
       to("wide", want.wide ?? 0, 130);
       to("sad", want.sad ?? 0, 260);
       to("grin", want.grin ?? 0, 130);
       to("inhale", (want.inhale ?? 0) + add("inhale"), 150);
       to("wink", want.wink ?? 0, 40);
       to("fidget", add("fidget"), 90);
-      to("pucker", (want.pucker ?? 0) + add("pucker") + (want.rounded ?? 0) * 0.8 + (want.talk ?? 0) * (0.5 + 0.5 * Math.sin(now / 190)), 55);
+      to("pucker", (want.pucker ?? 0) + add("pucker") + (want.rounded ?? 0) * 0.8 + (want.talk ?? 0) * (0.5 + 0.5 * Math.sin(now / 190)), trickAt !== null ? 24 : 55);
       // Talking: syllables of uneven length and size.
+      for (const key of ["stretch", "press", "bite"]) to(key, want[key] ?? 0, 24);
       const syllable = Math.max(0, 0.45 + 0.55 * Math.sin(now / 84) * Math.sin(now / 230 + 1) + 0.25 * Math.sin(now / 131));
-      to("open", (want.open ?? 0) * (want.laugh ? 0.75 + 0.25 * Math.sin(now / 42) : 1) + (want.talk ?? 0) * syllable * 0.5 + spoken * 0.7, spoken > 0.02 ? 20 : 70);
-      for (const key of ["flash", "orb", "laugh", "lampL", "lampR"]) to(key, want[key] ?? 0, 110);
+      to("open", (want.open ?? 0) * (want.laugh && !want.spoken ? 0.75 + 0.25 * Math.sin(now / 42) : 1) + (want.talk ?? 0) * syllable * 0.5 + spoken * 1.1, trickAt !== null ? 22 : 70);
+      to("stress", spoken, 110); // his hands and chest feel the weight of a word
+      to("clutch", want.clutch ?? 0, 120);
+      pose.shake = want.shake ?? Math.sin((now / 1000) * 24); // a laugh shakes him in its own rhythm
+      for (const key of ["flash", "orb", "laugh", "veil", "lampL", "lampR"]) to(key, want[key] ?? 0, 110);
       to("smirk", add("smirk") + (trickAt !== null ? want.smirk : Math.max(want.smirk ?? 0, now - pointerAt < 3500 ? 0.9 : 0.6)), 200); // always a smile, warmer when someone is there
       for (const key of ["watch", "lid", "hour", "ring", "snap"]) pose[key] = want[key] ?? 0; // already smooth
       pose.drop = want.drop ?? 0;
