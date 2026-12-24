@@ -5,6 +5,7 @@ export default defineConfig({
     name: "portfolio",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-12-23",
+    domains: ["codeantik.com"],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
