@@ -1,5 +1,6 @@
 // The show has one soundtrack, public/sound/show.m4a: his voice, his steps, the effects and the score, mixed beforehand
-// (~/Personal/portfolio-art/voice/mix.py). It is started at the point the animation has reached, so the two cannot drift.
+// (~/Personal/portfolio-art/voice/mix.py). It is started at the point the animation has reached, and `keep`
+// listens to what is really coming out of the speakers, so the two stay together on any headphones.
 // Sound is always on. Most browsers hold it back until the first click, tap or key; it then joins in at the right moment.
 let context, out, file, track, shoes, show = null;
 const listeners = new Set();
@@ -51,7 +52,7 @@ export async function load() {
 }
 function join() {
   if (!show || show.source || !track || !isOn()) return;
-  const late = Math.min(0.4, context.outputLatency || context.baseLatency || 0), at = (performance.now() - show.began) / 1000 + late;
+  const late = lag(), at = (performance.now() - show.began) / 1000 + late;
   if (at >= track.duration) return;
   show.source = context.createBufferSource();
   show.level = context.createGain();
@@ -60,6 +61,23 @@ function join() {
   show.level.gain.linearRampToValueAtTime(1, context.currentTime + 0.03);
   show.source.connect(show.level).connect(out);
   show.source.start(0, at);
+  show.zero = context.currentTime - at; // the moment of the sound clock at which the show began
+  show.timer ??= setInterval(keep, 400);
+}
+// Seconds between a sound leaving here and being heard. Known only once sound is playing, and long on wireless headphones.
+function lag() {
+  const { contextTime, performanceTime } = context.getOutputTimestamp?.() ?? {}, told = context.outputLatency || context.baseLatency || 0;
+  const heard = performanceTime > 0 ? context.currentTime - contextTime - (performance.now() - performanceTime) / 1000 : told;
+  return Math.min(0.5, Math.max(0, told, heard));
+}
+function keep() {
+  if (!show?.source || !isOn()) return;
+  const off = context.currentTime - show.zero - lag() - (performance.now() - show.began) / 1000;
+  show.off = Math.abs(off) > 0.03 ? (show.off ?? 0) + 1 : 0;
+  if (show.off < 2) return; // seen twice, so it is no passing hiccup
+  show.off = 0;
+  leave(0.04);
+  join();
 }
 function leave(fade) {
   if (!show?.source) return;
@@ -67,13 +85,15 @@ function leave(fade) {
   show.source.stop(context.currentTime + fade);
   show.source = null;
 }
-export function play() {
+export function play(began) { // the same moment his movements are counted from
   leave(0);
-  show = { began: performance.now() };
+  clearInterval(show?.timer);
+  show = { began };
   load();
 }
 export function stop() {
   leave(0.4);
+  clearInterval(show?.timer);
   show = null;
 }
 

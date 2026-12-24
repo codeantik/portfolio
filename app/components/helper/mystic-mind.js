@@ -1,4 +1,4 @@
-import { mouthAt } from "./voice";
+import { lasts, mouthAt } from "./voice";
 // The mystic's own will. Each act shapes a pose over its lifetime: `k` rises to 1 and falls back to 0, `t` runs from 0 to 1.
 // turn, nod, tilt, spin and hat are radians, near and lift are metres, hands are [name in mystic-rig.js, 0 to 1], the rest run from 0 to 1.
 // Face: brow (-1 frown, 1 raised), wide (eyes), squint, wink, pucker (lips), open, talk, smirk (below 0 the corners fall), grin (teeth and thrill), sad.
@@ -72,8 +72,9 @@ export function createMind() {
 // The hero trick, in ms from its start. hero-section/trick.jsx moves everything around him to the same marks.
 // The big moments fall on the beat of the score: one step every 975 ms, counted from 2433.
 const beat = (n) => 2433 + 975 * n;
-export const MARKS = { dark: 1000, walk: 1300, still: 9800, lunge: beat(10) - 1060, back: beat(14), shout: beat(18) - 520, cards: beat(21) - 150, choose: beat(24), vanish: beat(28), shower: beat(31), end: 35100 };
-export const SPOKEN = { chuckle: 15157, laugh: 21348, back: 13129, time: 19574, bye: 26760 }; // when each line begins, as in the soundtrack (mouth.json)
+export const MARKS = { dark: 1000, walk: 1300, still: 9800, raise: 10700, lunge: beat(16) - 1060, back: beat(22), shout: beat(26) - 520, cards: beat(29) - 150, choose: beat(32), vanish: beat(36), shower: beat(39), end: 42900 };
+export const START = -4.1; // how far behind the picture he begins his walk, in metres
+export const SPOKEN = { back: 14133, wait: 18778, chuckle: 21933, time: 26915, laugh: 29148, bye: 34358 }; // when each line begins, as in the soundtrack (mouth.json)
 const soft = (t, a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * x * (x * (6 * x - 15) + 10); };
 const during = (t, a, b, c, d) => soft(t, a, b) - soft(t, c, d); // rises from a to b, falls from c to d
 
@@ -81,7 +82,7 @@ const during = (t, a, b, c, d) => soft(t, a, b) - soft(t, c, d); // rises from a
 // landings the walk runs on a smooth curve through these points. The soundtrack has a step at the same times (STEPS in mix.py).
 const LANDINGS = [[MARKS.walk, -0.4], [1605, 0], ...Array.from({ length: 9 }, (_, n) => [beat(n), 0.5 + n / 2]), [beat(8) + 200, 4.55],
   [MARKS.lunge + 150, 4.56], [MARKS.lunge + 950, 5], [MARKS.lunge + 1600, 5.5], [MARKS.lunge + 1800, 5.55],
-  [MARKS.back - 1250, 5.56], [beat(13.5), 6], [beat(14.5), 6.5], [17400, 7], [17600, 7.05]];
+  [MARKS.back - 1250, 5.56], [beat(21.5), 6], [beat(22.5), 6.5], [25200, 7], [25400, 7.05]];
 const slopes = LANDINGS.map(([at, step], i) => {
   const [a, b] = [LANDINGS[i - 1], LANDINGS[i + 1]];
   if (!a || !b) return 0;
@@ -106,8 +107,11 @@ export function lampsAt(t) {
 
 // Every value is a sum of slow curves that overlap, so one gesture grows out of the last and nothing cuts.
 export function trickPose(t) {
-  const { dark, walk, still, lunge, back, shout, cards, choose, vanish, end } = MARKS;
-  if (t < dark) return { shade: soft(t, 250, 900), nod: 0.14 * soft(t, 100, 800), smirk: 1 };
+  const { dark, walk, still, raise, lunge, back, shout, cards, choose, vanish, end } = MARKS;
+  if (t < dark) return { shade: soft(t, 250, 900), nod: 0.14 * soft(t, 100, 800), smirk: 1, steady: 1 };
+  // He walks with his head bowed and his face in the shadow of the hat. Once he stands still he takes the brim, lifts his
+  // head slowly into the light and opens his eyes; only then does he speak.
+  const bowed = 1 - soft(t, raise, raise + 2900), veil = 1 - soft(t, raise + 200, raise + 2800), awake = soft(t, raise + 1750, raise + 2650);
   const close = during(t, lunge, lunge + 1200, back - 1200, back + 100); // leaning out of the screen
   const creep = soft(t, lunge + 1200, back - 1200) * close;
   const held = during(t, back - 300, back + 900, shout + 1800, shout + 2700); // the watch
@@ -120,8 +124,11 @@ export function trickPose(t) {
   const deals = during(t, cards + 1900, cards + 2700, choose + 300, choose + 1000);
   const bows = during(t, vanish + 700, vanish + 1700, vanish + 2200, vanish + 3000);
   const x = Math.min(1, Math.max(0, (t - vanish - 400) / (end - vanish - 1700))), gone = x * x * (3 - 2 * x) * 0.6 + x * 0.4;
-  const right = t < back + 600 ? ["reach", during(t, still + 350, lunge + 500, back - 1300, back - 200)]
-    : t < cards + 2050 ? ["brim", soft(t, shout + 1000, cards - 500)]
+  const right = t < SPOKEN.back - 250 ? ["brim", soft(t, raise - 700, raise + 900)]
+    : t < lunge - 700 ? ["greet", 1] // the hand leaves the hat and opens towards you with his words
+    : t < back + 600 ? ["reach", 1 - soft(t, back - 1300, back - 200)]
+    : t < shout + 1650 ? ["claim", soft(t, shout - 700, shout + 250)] // it rises with the held breath and closes on the word
+    : t < cards + 2050 ? ["brim", 1]
     : t < choose + 900 ? ["snap", 1] : ["brim", 1];
   const left = t < back - 400 ? ["reach", during(t, lunge + 500, lunge + 1300, back - 1500, back - 500)]
     : t < cards + 1400 ? ["watch", held]
@@ -129,33 +136,42 @@ export function trickPose(t) {
   const watching = Math.sin((t - cards - 900) / 560);
   const [lampL, lampR] = lampsAt(t);
   // His lines, with lips read from the recordings (voice.js).
-  const says = Object.keys(SPOKEN).map((name) => mouthAt(name, t - SPOKEN[name]));
-  const spoken = Math.max(...says.map((s) => s.open)), rounded = Math.max(...says.map((s) => s.round)), shouting = mouthAt("time", t - SPOKEN.time).open;
+  const says = Object.keys(SPOKEN).map((name) => mouthAt(name, t - SPOKEN[name])), most = (key) => Math.max(...says.map((s) => s[key]));
+  const spoken = most("open"), shouting = mouthAt("time", t - SPOKEN.time).open;
+  const talks = ["back", "wait", "time", "bye"].reduce((sum, name) => sum + during(t, SPOKEN[name] - 300, SPOKEN[name], SPOKEN[name] + lasts(name) - 100, SPOKEN[name] + lasts(name) + 450), 0); // a smile gives way to the words
+  const amused = Math.max(mouthAt("chuckle", t - SPOKEN.chuckle).open, mouthAt("laugh", t - SPOKEN.laugh).open);
+  const claims = during(t, SPOKEN.time + 250, SPOKEN.time + 700, SPOKEN.time + 1500, SPOKEN.time + 2100), yours = SPOKEN.wait + 0.62 * lasts("wait"); // "for you"
+  // How his body plays the lines: he starts back at the sight of you, leans in on "for you", and shakes his head at the parting.
+  const sees = during(t, SPOKEN.back - 100, SPOKEN.back + 250, SPOKEN.back + 0.35 * lasts("back"), SPOKEN.back + 0.8 * lasts("back")), claimsYou = during(t, yours - 200, yours + 350, yours + 900, yours + 1900);
+  const parting = during(t, SPOKEN.bye - 200, SPOKEN.bye + 500, SPOKEN.bye + lasts("bye"), SPOKEN.bye + lasts("bye") + 900);
+  const greets = during(t, SPOKEN.back - 200, SPOKEN.back + 700, SPOKEN.back + 1900, SPOKEN.back + 3000), breathes = during(t, SPOKEN.back - 1000, SPOKEN.back - 250, SPOKEN.back - 150, SPOKEN.back + 500);
   return {
-    lampL, lampR, spoken, rounded, march: march(t), full: 1 - soft(t, walk + 0.6 * (still - walk), still + 200),
-    near: -3.55 * (1 - stride((t - walk) / (still - walk), 0.1, 0.24)) + 0.62 * close + 0.14 * creep + 0.26 * yell - 0.05 * gather,
-    shade: 1 - 0.85 * soft(t, walk + 300, still - 500) + 0.6 * during(t, still, lunge, lunge, lunge + 1100) - 0.15 * soft(t, lunge, lunge + 1100),
-    nod: 0.32 * (1 - soft(t, still - 700, still + 500)) - 0.13 * close + 0.2 * during(t, back + 300, back + 1200, shout - 500, shout - 50) - 0.2 * yell + 0.1 * during(t, choose, choose + 700, vanish - 900, vanish) + 0.14 * bows,
-    tilt: 0.13 * during(t, lunge + 1200, lunge + 2300, back - 1200, back - 200) + 0.07 * held * (1 - yell) - 0.06 * deals,
-    bow: 0.24 * close + 0.22 * yell + 0.26 * bows,
-    turn: 0.3 * deals * watching + 0.12 * held * (1 - yell),
-    gaze: [0.9 * deals * watching * (1 - sly) + 0.35 * held * (1 - yell) + 0.8 * wonder * (1 - deals) * Math.sin((t - cards) / 430), 0.9 * during(t, back + 500, back + 1200, shout - 600, shout - 200) - 0.7 * wonder * (1 - deals) + 0.5 * farewell],
-    right, left,
+    lampL, lampR, spoken, veil, rounded: most("round"), stretch: most("wide"), press: most("press"), bite: most("bite"), march: march(t), full: 1 - soft(t, walk + 0.45 * (still - walk), still + 300),
+    steady: 1 - 0.6 * soft(t, back, back + 900), // his face stays square to the visitor, whatever the pointer does
+    near: START * (1 - stride((t - walk) / (still - walk), 0.1, 0.24)) + 0.44 * close + 0.1 * creep + 0.2 * yell - 0.05 * gather - 0.05 * sees + 0.07 * claimsYou,
+    shade: 1 - 0.85 * soft(t, walk + 300, still - 500) + 0.6 * during(t, lunge - 1300, lunge, lunge, lunge + 1100) - 0.15 * soft(t, lunge, lunge + 1100),
+    nod: 0.66 * bowed - 0.05 * greets - 0.06 * sees + 0.03 * claimsYou + 0.05 * parting - 0.13 * close + 0.2 * during(t, back + 300, back + 1200, shout - 500, shout - 50) - 0.2 * yell + 0.1 * during(t, choose, choose + 700, vanish - 900, vanish) + 0.14 * bows,
+    tilt: 0.05 * greets + 0.13 * during(t, lunge + 1200, lunge + 2300, back - 1200, back - 200) + 0.07 * held * (1 - yell) - 0.06 * deals,
+    bow: 0.09 * bowed + 0.05 * greets + 0.24 * close + 0.22 * yell + 0.26 * bows,
+    turn: 0.14 * deals * watching * (1 - parting) + 0.09 * parting * Math.sin((t - SPOKEN.bye) / 330),
+    gaze: [0.9 * deals * watching * (1 - sly) + 0.35 * held * (1 - yell) + 0.8 * wonder * (1 - deals) * Math.sin((t - cards) / 430), 0.9 * during(t, back + 500, back + 1200, shout - 600, shout - 200) - 0.7 * wonder * (1 - deals) + 0.5 * farewell - 0.45 * during(t, raise + 1500, raise + 2100, raise + 2300, raise + 3200)],
+    right, left, clutch: during(t, yours, yours + 450, yours + 900, yours + 1700) + claims, // his fingers close on what he wants
+    shake: amused * 2 - 1,
     watch: held, lid: during(t, back + 800, back + 1350, shout + 1600, shout + 2050), hour: soft(t, back + 900, shout - 380), ring: yell,
-    lift: 0.13 * raised,
+    lift: 0.19 * raised,
     hat: 0.3 * raised + 0.2 * soft(t, vanish + 600, vanish + 1600) + 0.08 * Math.sin(gone * 11) * soft(gone, 0.5, 0.75),
     // What he feels: cold on the walk, thrilled in your face, uneasy over the clock, wild at midnight, amused, awed by his own cards, and sorry to go.
-    smirk: -0.45 + 0.5 * soft(t, still - 200, still + 600) + 0.95 * soft(t, lunge + 500, lunge + 1500) - 0.9 * during(t, back + 400, back + 1300, shout - 100, shout + 150) - 0.15 * gather - 0.35 * farewell,
-    grin: during(t, lunge + 500, lunge + 1300, back - 1500, back - 400) + 0.8 * chuckle + 1.1 * yell + joy + 0.7 * sly,
+    smirk: -0.3 + 0.75 * soft(t, raise + 2300, raise + 3500) + 0.55 * soft(t, lunge + 500, lunge + 1500) * (1 - 0.65 * talks) - 0.9 * during(t, back + 400, back + 1300, shout - 100, shout + 150) - 0.15 * gather - 0.35 * farewell - 0.55 * parting,
+    grin: during(t, lunge + 500, lunge + 1300, back - 1500, back - 400) * (1 - 0.9 * talks) + 0.8 * chuckle + 1.1 * yell * (1 - 0.55 * talks) + joy + 0.7 * sly * (1 - parting),
     sad: 0.55 * during(t, back + 900, back + 1700, shout - 900, shout - 400) + 0.9 * farewell,
-    inhale: gather + 0.4 * wonder, laugh: 0.8 * joy + 0.55 * chuckle, snap,
-    brow: -0.9 * (1 - soft(t, still, still + 700)) + 0.9 * during(t, lunge + 900, lunge + 1700, back - 1200, back) - gather + yell + 0.5 * joy + 0.9 * wonder - 0.5 * sly,
-    wide: during(t, lunge + 100, lunge + 900, lunge + 1700, lunge + 2700) + 1.2 * yell + 0.7 * wonder,
-    squint: 0.5 * chuckle + 0.6 * joy,
+    inhale: gather + 0.4 * wonder + 0.55 * breathes, laugh: 0.8 * joy + 0.55 * chuckle, snap,
+    brow: 0.7 * sees - 0.7 * claimsYou - 0.9 * (1 - soft(t, raise + 2100, raise + 3100)) + 0.35 * greets + 0.9 * during(t, lunge + 900, lunge + 1700, back - 1200, back) - gather + yell + 0.5 * joy + 0.9 * wonder - 0.5 * sly,
+    wide: 0.7 * sees + during(t, lunge + 100, lunge + 900, lunge + 1700, lunge + 2700) + 1.2 * yell + 0.7 * wonder,
+    squint: 0.45 * claimsYou + 0.5 * chuckle + 0.6 * joy,
     wink: during(t, back - 1650, back - 1450, back - 1320, back - 1050),
-    close: soft(t, vanish + 900, vanish + 1900),
-    open: 0.12 * joy + 0.22 * wonder + 0.3 * gather + 1.4 * shouting,
-    flash: 0.06 + 0.6 * during(t, still, lunge, back - 1300, back) + 0.6 * yell + 0.5 * snap + 0.6 * soft(t, vanish - 300, vanish + 900),
+    close: Math.max(1 - awake, soft(t, vanish + 900, vanish + 1900)),
+    open: 0.12 * joy + 0.22 * wonder + 0.3 * gather + shouting,
+    flash: 0.06 + 0.7 * during(t, raise + 1100, raise + 1900, raise + 2300, raise + 3600) + 0.6 * during(t, lunge - 1200, lunge, back - 1300, back) + 0.6 * yell + 0.5 * snap + 0.6 * soft(t, vanish - 300, vanish + 900),
     gone, drop: 0.35 * soft(gone, 0.6, 1),
     quick: t < walk, // he takes his place while the stage is black
   };

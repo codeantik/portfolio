@@ -72,9 +72,9 @@ function flight(i, w, h) {
 }
 
 // Runs the whole trick on `root` and returns a function that stops it. `onEnd` gets called once he is gone.
-export function playTrick(root, onEnd) {
+export function playTrick(root, began, onEnd) {
   const section = root.closest("section"), figure = root.querySelector(".figure-3d"), dark = section.querySelector(".trick-dark");
-  const { dark: lit, walk, still, lunge, back, shout, cards, vanish, end } = MARKS;
+  const { dark: lit, walk, still, raise, lunge, back, shout, cards, vanish, end } = MARKS;
   const share = (t) => t / end;
   const running = [], timers = [];
   const run = (el, frames, options) => running.push(el.animate(frames, { fill: "both", ...options }));
@@ -84,15 +84,15 @@ export function playTrick(root, onEnd) {
   // He steps in front of the page while it is pitch dark, so nobody sees the switch.
   timers.push(setTimeout(() => (section.dataset.lit = ""), lit));
   const through = (el, duration, stops, options) => run(el, stops.map(([t, frame]) => ({ offset: t / duration, easing: "cubic-bezier(0.45, 0, 0.25, 1)", ...frame })), { duration, ...options });
-  through(dark, end, [[0, { opacity: 0 }], [lit - 50, { opacity: 0.97 }], [walk, { opacity: 0.97 }], [still, { opacity: 0.86 }], [lunge, { opacity: 0.94 }], [lunge + 1500, { opacity: 0.72 }], [back, { opacity: 0.64 }], [shout - 60, { opacity: 0.84 }], [shout + 160, { opacity: 0.5 }], [cards, { opacity: 0.66 }], [vanish, { opacity: 0.72 }], [MARKS.shower, { opacity: 0.86 }], [MARKS.shower + 500, { opacity: 0.45 }], [end, { opacity: 0.35 }]]);
+  through(dark, end, [[0, { opacity: 0 }], [lit - 50, { opacity: 0.97 }], [walk, { opacity: 0.97 }], [still, { opacity: 0.9 }], [raise, { opacity: 0.9 }], [raise + 2700, { opacity: 0.74 }], [lunge - 1200, { opacity: 0.74 }], [lunge, { opacity: 0.94 }], [lunge + 1500, { opacity: 0.72 }], [back, { opacity: 0.64 }], [shout - 60, { opacity: 0.84 }], [shout + 160, { opacity: 0.5 }], [cards, { opacity: 0.66 }], [vanish, { opacity: 0.72 }], [MARKS.shower, { opacity: 0.86 }], [MARKS.shower + 500, { opacity: 0.45 }], [end, { opacity: 0.35 }]]);
   through(root.querySelector(".canvas-lead"), end, [[0, { opacity: 1 }], [350, { opacity: 1 }], [lit - 50, { opacity: 0 }], [walk + 100, { opacity: 0 }], [walk + 1700, { opacity: 1 }], [end, { opacity: 1 }]]);
-  dark.querySelectorAll(".trick-lamp").forEach((lamp, i) => run(lamp, Array.from({ length: 49 }, (_, n) => {
-    const light = lampsAt((n / 48) * end)[i];
+  dark.querySelectorAll(".trick-lamp").forEach((lamp, i) => run(lamp, Array.from({ length: 61 }, (_, n) => {
+    const light = lampsAt((n / 60) * end)[i];
     return { opacity: Math.min(1, light), transform: `scale(${(0.6 + 0.5 * light).toFixed(3)})` };
   }), { duration: end }));
   // Out of the screen and back in one breath: the picture grows as he leans towards the visitor.
   const room = Math.max(0.8, Math.min(1, innerWidth / (figure.clientWidth * 1.9))); // keeps his hands on a phone screen
-  through(figure, back, [[0, { transform: "scale(1)" }], [lunge, { transform: "scale(1)" }], [lunge + 1400, { transform: `scale(${1.34 * room}) translateY(1%)`, easing: "ease-in-out" }], [back - 1300, { transform: `scale(${1.44 * room}) translateY(1.5%)` }], [back, { transform: "scale(1)" }]]);
+  through(figure, back, [[0, { transform: "scale(1)" }], [lunge, { transform: "scale(1)" }], [lunge + 1400, { transform: `scale(${1.06 * room}) translateY(1%)`, easing: "ease-in-out" }], [back - 1300, { transform: `scale(${1.1 * room}) translateY(1.5%)` }], [back, { transform: "scale(1)" }]]);
   // The glass gives way in three blows, from the middle outwards, and bursts at the visitor on the last.
   const hits = [lunge + 260, lunge + 620, lunge + 1000];
   root.querySelectorAll(".trick-glass path").forEach((piece, i) => {
@@ -119,14 +119,14 @@ export function playTrick(root, onEnd) {
     { offset: 0.14, opacity: 1, transform: "none", easing: "linear" },
     { offset: 0.84, opacity: 1, transform: "scale(1.04)", easing: "cubic-bezier(0.6, 0, 0.9, 0.5)" },
     { opacity: 0, transform: `translate(${(i - 2.5) * 45}%, ${i % 2 ? -70 : 60}%) rotate(${(i - 2.5) * 14}deg) scale(0.7)` },
-  ], { duration: 2250 + (i ? 0 : 450), delay: shout + (i ? 500 + i * 55 : 130) - 150 }));
+  ], { duration: 2250 + (i ? 0 : 450), delay: shout + (i ? 500 + i * 55 : -230) - 150 }));
   // The picture takes the blow.
   running.push(root.animate([{ transform: "none" }, { offset: 0.12, transform: "translate(-0.9%, 0.7%) rotate(-0.5deg)" }, { offset: 0.3, transform: "translate(0.7%, -0.5%) rotate(0.35deg)" }, { offset: 0.55, transform: "translate(-0.35%, 0.2%)" }, { transform: "none" }], { delay: shout + 555, duration: 560, easing: "ease-out" }));
   run(root.querySelector(".trick-ring"), [{ opacity: 0.9, transform: "scale(0.1)" }, { opacity: 0, transform: "scale(1)" }], { duration: 1300, delay: shout + 540, easing: "cubic-bezier(0.1, 0.7, 0.3, 1)", fill: "none" });
 
   const confetti = prepareShower(section);
   const cue = (time, play) => timers.push(setTimeout(play, time));
-  sound.play();
+  sound.play(began);
   cue(MARKS.shower, () => {
     const box = figure.getBoundingClientRect(), stage = section.getBoundingClientRect();
     confetti.start(box.left - stage.left + box.width / 2, box.top - stage.top + box.height * 0.35);

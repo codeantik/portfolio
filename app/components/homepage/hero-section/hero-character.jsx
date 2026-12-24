@@ -23,8 +23,9 @@ export default function HeroCharacter() {
   const perform = useCallback(() => {
     if (stop.current) return;
     setAct("performing");
+    const began = performance.now();
     tell("start");
-    stop.current = playTrick(root.current, () => {
+    stop.current = playTrick(root.current, began, () => {
       stop.current = null;
       setAct("gone");
     });
