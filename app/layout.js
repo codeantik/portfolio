@@ -41,8 +41,10 @@ export default function RootLayout({ children }) {
   preload(still.src, { as: 'image', imageSrcSet: still.srcSet, imageSizes: still.sizes, fetchPriority: 'high' });
   return (
     <html lang="en" className={gotisch.variable}>
-      <body className={text.className}>
+      <head>
         <script dangerouslySetInnerHTML={{ __html: recovery }} />
+      </head>
+      <body className={text.className}>
         {/* Content waits invisibly for its entrance; without scripts it simply shows. */}
         <noscript><style>{'[style*="opacity:0"] { opacity: 1 !important; transform: none !important; }'}</style></noscript>
         <MotionRoot>
