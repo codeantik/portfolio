@@ -38,7 +38,11 @@ export function listen() {
 }
 
 const get = (name) => fetch(`/sound/${name}.m4a`).then((answer) => (answer.ok ? answer.arrayBuffer() : Promise.reject(answer.status)));
+// The first AudioContext freezes the page while the browser looks up the sound hardware. Asking for the list of devices
+// does that lookup in the background (no permission needed); some browsers only answer a focused page, so it may not hold up the sound.
+const findSpeakers = () => Promise.race([navigator.mediaDevices?.enumerateDevices().catch(() => {}), new Promise((done) => setTimeout(done, 1000))]);
 export async function load() {
+  if (!context) await findSpeakers();
   wake();
   if (!shoes) get("steps").then((data) => context.decodeAudioData(data)).then((sound) => (shoes ??= sound), () => {}); // quiet strolls are fine
   try {
