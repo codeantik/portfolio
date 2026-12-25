@@ -9,6 +9,7 @@ import Lantern from './components/helper/lantern';
 import ScrollToTop from './components/helper/scroll-to-top';
 import Navbar from './components/navbar';
 import { SITE } from '@/utils/site';
+import { still } from '@/utils/still';
 import './css/globals.css';
 
 const text = Grenze({ subsets: ['latin'], weight: ['400', '600'] });
@@ -36,7 +37,7 @@ export const metadata = {
 export const viewport = { themeColor: '#150c18', colorScheme: 'dark' };
 
 export default function RootLayout({ children }) {
-  preload('/art/mystic-still.webp', { as: 'image', type: 'image/webp', fetchPriority: 'high' });
+  preload(still.src, { as: 'image', imageSrcSet: still.srcSet, imageSizes: still.sizes, fetchPriority: 'high' });
   return (
     <html lang="en" className={gotisch.variable}>
       <body className={text.className}>
