@@ -203,6 +203,7 @@ export default function Drift({ motif, className = "" }) {
     };
     const size = async () => {
       await document.fonts.ready;
+      if (!seen) return; // built when it is about to come into view
       const w = canvas.clientWidth, h = canvas.clientHeight, ratio = Math.min(devicePixelRatio, 1.5);
       if (!w || (w === scene.w && h === scene.h)) return;
       canvas.width = w * ratio;
@@ -217,7 +218,8 @@ export default function Drift({ motif, className = "" }) {
     const watcher = new IntersectionObserver(([entry]) => {
       seen = entry.isIntersecting;
       play();
-    });
+      size();
+    }, { rootMargin: "150px" });
     resized.observe(canvas);
     watcher.observe(canvas);
     window.addEventListener("pointermove", look, { passive: true });

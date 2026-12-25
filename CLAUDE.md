@@ -75,7 +75,9 @@ To update portfolio content, only these data files need to change — no compone
 
 **Hands and cloth** — a free arm hangs from the shoulder and swings as a pendulum, with the forearm a moment behind (`reach()` in the rig). When a hand is given a new place it keeps its momentum (`arm.off`), and wrist and fingers trail behind it (`arm.drag`). A wrist bends about 60 degrees at most, fingers relax on the way to a new place and close from the little finger. Free hands ride on his words (`stress`) and close on them (`clutch`). A place in `HANDS` with `grip` holds the hat: the gap between thumb and fingertips is measured in the hand itself and laid on the brim, so the contact survives changes to the model. The coat is a loose spring (`cloth`), pushed open by his knees (`knees`) and lifted by his breath (`chest`), applied in the vertex shader from each point's resting place (`rest`).
 
-**What floats** — four motifs, one per place: the watchers (eyes, in the 3D layer) in dark sections, and `helper/drift.jsx` for loose letters (contact), threads of fate (certifications) and moths (footer). Each stops while off screen.
+**What floats** — four motifs, one per place: the watchers (eyes, in the 3D layer) in dark sections, and `helper/drift.jsx` for loose letters (contact), threads of fate (certifications) and moths (footer). Each stops while off screen. Each is built just before it first comes into view.
+
+**Starting up** — the 3D scenes are prepared in small pieces (`helper/breathe.js`), so a phone can still scroll and tap meanwhile. Put `await breathe()` between any new heavy steps there.
 
 **Secrets** — `helper/secret.jsx` makes a drawn object answer when touched; the lines are in `utils/data/secrets.js` and `helper/secrets.jsx` counts them (localStorage) and shows the final card. The footer states the number of secrets.
 

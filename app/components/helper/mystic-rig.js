@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { breathe, warm } from "./breathe";
 import { createHair } from "./mystic-hair";
 import { createLook } from "./mystic-look";
 import { START, damp } from "./mystic-mind";
@@ -49,6 +50,7 @@ async function loadModel() {
 
 export async function createRig(canvas, extra) {
   const { scene: model } = await loadModel();
+  await breathe();
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   const look = createLook();
   const scene = new THREE.Scene();
@@ -63,16 +65,19 @@ export async function createRig(canvas, extra) {
   // Materials by name, as they were named in Blender. Those with a texture wear the painting.
   let lens;
   const outlines = [];
-  tailor(model);
-  const spot = V(0, 0, 0);
-  model.traverse((o) => {
-    if (!o.isMesh) return;
+  const unmeasured = new THREE.Sphere(); // he is never culled, so three.js need not measure him point by point
+  await tailor(model);
+  const spot = V(0, 0, 0), parts = [];
+  model.traverse((o) => o.isMesh && parts.push(o));
+  for (const o of parts) {
+    await breathe();
     const { name, map, color } = o.material;
     o.frustumCulled = false;
+    o.boundingSphere = unmeasured;
     if (name === "glass") {
       lens = o.material = look.flat({ color: "#ffb84d", transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
       o.renderOrder = 9;
-      return;
+      continue;
     }
     const glove = name === "glove" ? 1 : 0, painted = map && !glove ? 1 : 0, face = name === "pface" ? 1 : 0;
     const late = name === "hat" || name === "band" ? 0.6 : 0;
@@ -87,11 +92,12 @@ export async function createRig(canvas, extra) {
       o.geometry.setAttribute("rest", new THREE.BufferAttribute(rest, 3));
     }
     if (!hair && name !== "ppaint") outlines.push([o, late, name === "gold" || glove ? 0.0007 : painted ? 0.0012 : 0.0019, sway]);
-  });
+  }
   outlines.forEach(([o, late, width, sway]) => {
     const line = new THREE.SkinnedMesh(o.geometry, look.outline(width, late, sway));
     line.bind(o.skeleton, o.bindMatrix);
     line.frustumCulled = false;
+    line.boundingSphere = unmeasured;
     o.add(line);
   });
 
@@ -125,15 +131,18 @@ export async function createRig(canvas, extra) {
   head.scale.setScalar(0.97); // he stands a little over seven heads tall
   hat.scale.set(0.96, 0.9, 0.96);
 
+  await breathe();
   const crown = new THREE.Mesh(createHair(head.userData.fitted), look.toon({ vertexColors: true, side: THREE.DoubleSide }, { painted: 1, thin: 0.12 }));
   crown.frustumCulled = false;
   head.add(crown);
 
+  await breathe();
   const { fan } = createTarot(3);
   fan.matrixAutoUpdate = false;
   const fanHold = new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, 1), V(0, 1, 0));
   arms[1].hand.add(fan);
 
+  await breathe();
   const watch = createWatch();
   scene.add(watch.group);
 
@@ -490,6 +499,6 @@ export async function createRig(canvas, extra) {
     },
   };
   look.shared.gone.value = 0;
-  await renderer.compileAsync(scene, camera); // shaders are built off the main thread, so scrolling to him does not hitch
+  await warm(renderer, scene, camera); // scrolling to him does not hitch
   return made;
 }

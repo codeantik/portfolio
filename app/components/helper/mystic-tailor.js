@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { breathe } from "./breathe";
 
 // Fits the model before it is dressed: legs, sleeves, trousers and shoes in proportion to his head.
 // Points and joints are moved together in the pose he was built in, in metres, looking down -Z.
@@ -44,7 +45,7 @@ function fit(p, name, shirt) {
 // Gives every finger a drawn shape: slender, a little fuller at the joints, with a smooth round tip instead of a nail.
 const FULL = [[0, 1.02], [0.2, 0.95], [0.42, 1], [0.58, 0.9], [0.72, 0.92], [0.88, 0.84], [1, 0.8]];
 const fullness = (t) => { const i = Math.max(1, FULL.findIndex(([at]) => at >= Math.min(1, t))), [a, b] = [FULL[i - 1], FULL[i]]; return mix(a[1], b[1], step(t, a[0], b[0])); };
-function shapeFingers(o) {
+async function shapeFingers(o) {
   const { position, skinIndex, skinWeight } = o.geometry.attributes, { bones } = o.skeleton, p = new THREE.Vector3(), out = new THREE.Vector3();
   // Points that lie on the same spot (either side of a seam in the texture) move as one.
   const spots = new Map(), spot = [], beside = [];
@@ -55,6 +56,7 @@ function shapeFingers(o) {
   }
   const { array } = o.geometry.index;
   for (let i = 0; i < array.length; i += 3) for (let n = 0; n < 3; n++) for (const m of [1, 2]) beside[spot[array[i + n]]].add(spot[array[i + ((n + m) % 3)]]);
+  await breathe();
   const even = (weights, rounds) => { // relaxes the surface, which takes the nails away
     let at = beside.map(() => new THREE.Vector3());
     for (let i = 0; i < position.count; i++) at[spot[i]].fromBufferAttribute(position, i);
@@ -67,6 +69,7 @@ function shapeFingers(o) {
     if (position.getZ(i) > -0.062) soft[spot[i]] = step(x, 0.755, 0.77) * (1 - step(x, 0.785, 0.8));
   }
   even(soft, 6);
+  await breathe();
   soft.fill(0);
   for (const side of ["R", "L"]) for (const name of ["Index", "Middle", "Ring", "Little", "Thumb"]) {
     const [first, second, third] = [1, 2, 3].map((n) => bones.findIndex((b) => b.name === `J_Bip_${side}_${name}${n}`)), mine = [first, second, third];
@@ -111,6 +114,7 @@ function shapeFingers(o) {
       p.subVectors(a, tip.get(array[i]));
       if (b.sub(a).cross(c.sub(a)).dot(p) < 0) array[i + 1] = array[i + 2] = array[i];
     }
+    await breathe();
   }
   // New light for the new shape, shared by the points on both sides of a seam in the texture.
   o.geometry.deleteAttribute("normal");
@@ -121,11 +125,11 @@ function shapeFingers(o) {
   for (let i = 0; i < position.count; i++) normal.setXYZ(i, ...p.copy(met[spot[i]]).normalize().toArray());
 }
 
-export function tailor(model) {
+export async function tailor(model) {
   model.updateMatrixWorld(true);
-  const p = new THREE.Vector3(), skeletons = new Map();
-  model.traverse((o) => {
-    if (!o.isSkinnedMesh) return;
+  const p = new THREE.Vector3(), skeletons = new Map(), dressed = [];
+  model.traverse((o) => o.isSkinnedMesh && dressed.push(o));
+  for (const o of dressed) {
     const { position } = o.geometry.attributes, made = new Float32Array(position.count * 3);
     for (let i = 0; i < position.count; i++) {
       o.applyBoneTransform(i, p.fromBufferAttribute(position, i));
@@ -134,7 +138,8 @@ export function tailor(model) {
     }
     o.geometry.setAttribute("position", new THREE.BufferAttribute(made, 3));
     skeletons.set(o.skeleton, o);
-  });
+    await breathe();
+  }
   const parent = new THREE.Matrix4(), gloves = [];
   model.traverse((o) => { // parents come before their children
     if (!o.isBone) return;
@@ -149,7 +154,7 @@ export function tailor(model) {
     o.updateWorldMatrix(false, false);
   });
   model.traverse((o) => o.isSkinnedMesh && o.material.name === "glove" && gloves.push(o));
-  gloves.forEach(shapeFingers);
+  for (const glove of gloves) await shapeFingers(glove);
   model.updateMatrixWorld(true);
   skeletons.forEach((_, skeleton) => skeleton.calculateInverses());
 }

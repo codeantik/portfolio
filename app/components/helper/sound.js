@@ -29,7 +29,6 @@ export function wake() {
 export function listen() {
   const rest = () => context && (document.hidden ? context.suspend() : context.resume());
   const touches = ["pointerdown", "pointerup", "touchend", "keydown"];
-  wake();
   touches.forEach((touch) => window.addEventListener(touch, wake, { passive: true }));
   document.addEventListener("visibilitychange", rest);
   return () => {

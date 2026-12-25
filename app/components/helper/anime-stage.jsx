@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { breathe, warm } from "./breathe";
 
 // One WebGL layer behind the whole page. The DOM directs it:
 //   [data-night]   gets the 3D night sky (scissored to that element)
@@ -39,12 +40,13 @@ const DISTANCE = 10;
 const FOV = 35;
 
 // Four octaves of tileable noise, drawn once.
-function bakeSmoke(THREE) {
+async function bakeSmoke(THREE) {
   const size = 256;
   const data = new Uint8Array(size * size * 4);
   const layers = [[8, 0.5], [16, 0.27], [32, 0.15], [64, 0.08]].map(([cells, weight]) => ({ cells, weight, grid: Float32Array.from({ length: cells * cells }, Math.random) }));
   const soft = (t) => t * t * (3 - 2 * t);
   for (let y = 0; y < size; y++) {
+    if (y % 32 === 0) await breathe();
     for (let x = 0; x < size; x++) {
       let value = 0;
       for (const { cells, weight, grid } of layers) {
@@ -81,7 +83,7 @@ async function start(host) {
   // Night set: sky, moon, fog banks at different depths.
   const night = new THREE.Group();
   scene.add(night);
-  const smoke = bakeSmoke(THREE);
+  const smoke = await bakeSmoke(THREE);
   const shader = (fragmentShader, extra) =>
     new THREE.ShaderMaterial({
       uniforms: { time: { value: 0 }, smoke: { value: smoke } },
@@ -164,6 +166,7 @@ async function start(host) {
   });
 
   // The tarot cards that travel the page, and the storm of them.
+  await breathe();
   const { fan: cards, storm } = createTarot(small ? 18 : 36);
   const relic = new THREE.Group();
   relic.add(cards);
@@ -354,6 +357,7 @@ async function start(host) {
       renderer.render(scene, camera);
     }
   };
+  await warm(renderer, scene, camera);
   tick();
   document.documentElement.classList.add("gl");
 
