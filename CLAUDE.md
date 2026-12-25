@@ -26,7 +26,7 @@ NEXT_PUBLIC_SITE_URL=   # live address, used for shared-link previews (needed at
 
 ## Cloudflare
 
-The live site is the Worker `portfolio` (`cloudflare.config.ts`, managed with the `cf` CLI). Merging into `main` publishes it by itself: Cloudflare Builds (settings on the Worker) runs `npm run build:cf` and `npx cf deploy --prebuilt`. `npm run deploy` does the same by hand. It builds with vinext (`vite.config.ts`), which runs the same Next.js app on Workers; `npm run dev` and `npm run build` still use Next.js itself. The address is baked in at build time by the `build:cf` script, so change it there when the domain changes, and add the domain as `domains` in `cloudflare.config.ts`. `EMAIL_ADDRESS` and `GMAIL_PASSKEY` are Worker secrets; a deploy stops if they are missing. `public/.assetsignore` lists files that are not uploaded.
+The live site is the Worker `portfolio` (`cloudflare.config.ts`, managed with the `cf` CLI). Merging into `main` publishes it by itself: Cloudflare Builds (settings on the Worker) runs `npm run build:cf` and `npx cf deploy --prebuilt`. `npm run deploy` does the same by hand. The build also carries over the script and style files of releases from the last 30 days (`scripts/keep-assets.mjs`), so pages that were open during a deploy keep working. It builds with vinext (`vite.config.ts`), which runs the same Next.js app on Workers; `npm run dev` and `npm run build` still use Next.js itself. The address is baked in at build time by the `build:cf` script, so change it there when the domain changes, and add the domain as `domains` in `cloudflare.config.ts`. `EMAIL_ADDRESS` and `GMAIL_PASSKEY` are Worker secrets; a deploy stops if they are missing. `public/.assetsignore` lists files that are not uploaded.
 
 ## Key libraries
 
