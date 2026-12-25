@@ -23,7 +23,7 @@ function build() {
 export function wake() {
   try {
     if (!context) build();
-    if (context.state === "suspended" && !document.hidden) context.resume();
+    if (!isOn() && !document.hidden) context.resume().catch(() => {}); // Safari says "interrupted" where others say "suspended"
   } catch {} // no sound here: the show goes on without it
 }
 export function listen() {
