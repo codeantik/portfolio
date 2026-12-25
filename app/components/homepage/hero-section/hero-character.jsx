@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as sound from "@/app/components/helper/sound";
-import { breathe } from "@/app/components/helper/breathe";
 import Character from "@/app/components/helper/character";
 import Secret from "@/app/components/helper/secret";
 import { Droplets } from "./ink";
@@ -42,7 +41,7 @@ export default function HeroCharacter() {
     const lost = () => setReady(false);
     const arrive = () => {
       setReady(true);
-      breathe().then(sound.load);
+      sound.load();
       timer = setTimeout(() => {
         try {
           if (sessionStorage.getItem(SEEN)) return;
