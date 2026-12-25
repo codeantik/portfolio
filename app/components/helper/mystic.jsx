@@ -3,8 +3,8 @@
 import * as sound from "./sound";
 import { useEffect, useRef, useState } from "react";
 import { createMind, damp, trickPose } from "./mystic-mind";
+import { still } from "@/utils/still";
 
-const STILL = "/art/mystic-still.webp"; // a photo of the 3D figure, shown until it is ready
 const BLINK = 300;
 const clamp = (v, a = -1, b = 1) => Math.min(b, Math.max(a, v));
 const TURN = Math.PI * 2;
@@ -206,7 +206,7 @@ export default function Mystic({ alt, lead = false }) {
     <>
       {/* One small file that must appear at once, so it skips next/image. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={STILL} alt={alt} draggable={false} className={`absolute inset-0 h-full w-full object-contain object-bottom ${live ? "opacity-0" : ""} ${lead ? "portrait-fade" : ""}`} />
+      <img {...still} alt={alt} draggable={false} className={`absolute inset-0 h-full w-full object-contain object-bottom ${live ? "opacity-0" : ""} ${lead ? "portrait-fade" : ""}`} />
       <canvas ref={canvasRef} aria-hidden="true" className={`pointer-events-none absolute max-w-none ${lead ? "canvas-lead portrait-fade -left-1/2 bottom-0 h-[112%] w-[200%]" : "inset-0 h-full w-full"} ${live ? "" : "invisible"}`} />
     </>
   );
