@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, m, useInView, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Cloth, Mist, Moon, Ridge } from "@/app/components/helper/night";
 
 const coat = [
@@ -44,7 +44,8 @@ const soft = { ease: (t) => 1 - (1 - t) ** 3 };
 // helper/anime-stage.jsx reads `progress` from the element to fly the 3D cards.
 export default function CardScene() {
   const ref = useRef(null);
-  const reduced = useReducedMotion();
+  const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const reduced = useReducedMotion() && hydrated; // the server cannot know, so the first render must match the film it sent
   const seen = useInView(ref, { once: true, amount: 0.55 });
   const p = useMotionValue(0);
   const scale = useTransform(p, [0, 0.56], [1, 1.35]);
