@@ -6,6 +6,7 @@ import Eclipse from './components/helper/eclipse';
 import Secrets from './components/helper/secrets';
 import MotionRoot from './components/helper/motion-root';
 import Lantern from './components/helper/lantern';
+import { recovery } from './components/helper/recover';
 import ScrollToTop from './components/helper/scroll-to-top';
 import Navbar from './components/navbar';
 import { SITE } from '@/utils/site';
@@ -41,6 +42,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={gotisch.variable}>
       <body className={text.className}>
+        <script dangerouslySetInnerHTML={{ __html: recovery }} />
         {/* Content waits invisibly for its entrance; without scripts it simply shows. */}
         <noscript><style>{'[style*="opacity:0"] { opacity: 1 !important; transform: none !important; }'}</style></noscript>
         <MotionRoot>
