@@ -1,32 +1,37 @@
-// A small band in the corner of the room: walking bass, brushes, finger snaps, an electric piano. 104 beats a minute with a swing, F major.
-// It keeps out of his way, stops for the jokes, and plays its tune when he is done. Notes are MIDI numbers.
+import { beat as B, hits } from "./motion.js";
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 
 export function score(s, T, { said, done, V, FULL, noises }) {
-  const B = 60 / 104, BAR = 4 * B, late = 0.64; // the off-beat comes late: that is the swing
-  const CHANGES = [[41, [57, 60, 64, 67]], [38, [57, 60, 65, 69]], [43, [58, 62, 65, 69]], [36, [58, 62, 64, 69]], [41, [57, 60, 64, 67]], [45, [55, 60, 64, 67]], [46, [57, 62, 65, 69]], [36, [58, 62, 64, 69]]]; // F Dm Gm C, F Am B flat C
-  const WALK = [[0, 4, 7, 9], [0, 3, 7, 10], [0, 3, 7, 5], [0, 4, 7, 10], [0, 4, 7, 5], [0, 3, 7, 3], [0, 4, 7, 4], [0, 2, 4, 7]];
-  const TUNE = [[[0, 81], [1.64, 79], [2, 76], [3.64, 77]], [[1, 74], [2, 72], [3, 69]], [[0, 70], [1, 74], [1.64, 77], [3, 76]], [[0.64, 74], [2, 72], [3.64, 76]], [[0, 77], [1, 81], [2.64, 84]], [[0, 83], [1, 79], [2, 76]], [[0, 77], [0.64, 81], [2, 86], [3, 84]], [[0, 82], [1, 79], [2, 76], [3, 72]]];
   const piano = (t, notes, dur, vol) => notes.forEach((n, i) => { const u = t + i * 0.009; s.tone(u, hz(n), { vol, attack: 0.006, decay: dur, send: 0.3 }); s.tone(u, hz(n) * 2, { vol: vol * 0.22, attack: 0.004, decay: dur * 0.45 }); s.tone(u, hz(n) * 6.01, { vol: vol * 0.05, attack: 0.002, decay: 0.09 }); });
   const bell = (t, n, vol = 0.1) => { s.tone(t, hz(n), { vol, attack: 0.004, decay: 1.1, send: 0.5 }); s.tone(t, hz(n) * 4, { vol: vol * 0.22, attack: 0.002, decay: 0.28, send: 0.4 }); };
   const bass = (t, n, vol) => { s.koto(t, hz(n), vol, 0.986); s.tone(t, hz(n), { type: "triangle", vol: vol * 0.75, attack: 0.008, decay: 0.42, cut: 420 }); };
-  const brush = (t, vol, dur = 0.16) => s.hiss(t, { vol, attack: dur * 0.45, decay: dur * 0.55, from: 3600, to: 5200, q: 0.5 });
-
   // The band stops at these moments and comes in again after them.
   const thump = said("defence", "defen"), HUSH = [[said("college", "far") - 0.1, done("college") + 0.35], [said("neki", "fifty") - 0.15, done("neki") + 0.2], [said("owner", "hundred") - 0.25, done("owner") + 0.35], [said("agent", "more") - 0.25, done("agent") + 0.3], [said("defence", "tax") - 0.3, thump + 0.6], [said("claim", "family") - 0.1, done("claim") + 0.4], [V.hat.at - 0.4, T.end]], quiet = (t) => HUSH.some(([a, b]) => t > a && t < b);
   const last = V.hat.at - 0.4;
-  for (let bar = 0; bar * BAR < last; bar++) {
-    const [root, notes] = CHANGES[bar % 8], from = bar * BAR, full = FULL.some(([a, b]) => from > a && from < b), tune = from > T.me - 0.5 || from < V.hello.at + 0.2;
-    for (let q = 0; q < 4; q++) {
-      const t = from + q * B; if (t > last || quiet(t)) continue;
-      bass(t, root + WALK[bar % 8][q], q ? 0.27 : 0.33); if (q % 2) { s.snap(t, 0.1); brush(t, 0.05, 0.2); } else brush(t, 0.028, 0.3); s.hat(t + B * late * (q % 2), 0.016); if (!full || tune) brush(t + B * late, 0.02, 0.1);
-      if (q === 0 && bar % 2 === 0) piano(t, notes, 1.5, 0.045); if (q === 1 && bar % 2) piano(t + B * late, notes, 0.7, 0.042); if (q === 3 && bar % 4 === 2) piano(t + B * late, notes.map((n) => n + 1), 0.25, 0.03);
+  // Sixteenth-note pocket, octave pickups and clipped dominant ninths.
+  const chords=[[38,53,57,60,64],[43,53,59,62,69],[34,53,57,62,65],[33,55,61,64,71]];
+  for(let bar=0;bar*4*B<last;bar++){
+    const [root,...notes]=chords[[0,0,1,1,0,2,1,3][bar%8]];
+    const thin=bar%8===6 || bar===0 || bar===31;
+    for(let i=0;i<16;i++){
+      const t=(bar*4+i/4)*B+(i%2)*.014;
+      if(t>=last||quiet(t)) continue;
+      if((thin?[0,10]:bar%2?[0,3,7,10,14]:[0,6,8,11]).includes(i)) s.kick(t,.34);
+      if(i===4||i===12){ s.snare(t,.14); s.clap(t+.012,.065); }
+      if(!thin && (i%2===0||i===7||i===15)) s.hat(t,i%4===2?.045:.019,i===14);
+      const line=bar%2?{0:0,3:12,6:7,7:10,10:0,14:12,15:7}:{0:0,3:7,6:12,8:0,11:10,13:7};
+      if(i in line && (!thin||i%2===0)){
+        const f=hz(root+line[i]), dur=i===0?.47:.21;
+        s.sub(t,f,dur,.19,f*1.04);
+        s.tone(t,f*2,{type:"triangle",attack:.003,vol:.14,decay:dur*.7,cut:850});
+        s.koto(t,f*2,.105,.955);
+      }
+      if(!thin && [2,5,9,14].includes(i)) s.clav(t,notes.map(hz),i===9?.18:.085,.042,i===5?950:1950);
+      if(i===0 && bar%2===0) piano(t,notes,1.35,.038);
+      if(bar%4===3 && [6,10,13].includes(i)) s.brass(t,notes.slice(1).map(n=>hz(n+(i===10?2:0))),.16,.033);
     }
-    if (tune) for (const [q, n] of TUNE[bar % 8]) { const t = from + q * B; if (t < last && !quiet(t)) bell(t, n, 0.075); }
   }
-  // A phrase of the tune wherever he takes a breath between two chapters
-  for (const id of ["college", "signzy", "neki", "agent", "bill", "tax", "anime", "words", "me"]) { const t = Math.round((V[id].at - 1.05) / B) * B; [[0, 72], [late, 76], [1, 79], [1 + late, 81]].forEach(([q, n], i) => bell(t + q * B, n + (id === "tax" || id === "words" ? -3 : 0), 0.05 + i * 0.006)); }
-
+  for(const [t] of hits){ s.whoosh(t-.12,.25,.047); s.snap(t+.22,.13); }
   // Paper, pencil, marker: whatever happens on the desk is heard
   for (const [what, a, b] of noises) {
     if (what === "scratch") s.scratch(a, b - a, 0.062, 4600, 11); if (what === "swipe") { s.hiss(a, { vol: 0.09, attack: (b - a) * 0.5, decay: (b - a) * 0.6, from: 1900, to: 2700, q: 1.6 }); }

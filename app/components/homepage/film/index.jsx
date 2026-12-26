@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { BsPlayFill } from "react-icons/bs";
 
 // Browsers keep these files for a week: raise the number with every new film, or old captions run under it.
-const file = (name) => `/film/${name}?v=2`, FILE = file("launch.mp4");
+const file = (name) => `/film/${name}?v=3`, FILE = file("launch.mp4");
 
 // HEVC is far sharper at the same size, in a light file for phones. Browsers that cannot play it get H.264.
 const pickFile = () => document.createElement("video").canPlayType('video/mp4; codecs="hvc1.1.6.L150.B0"') !== "probably" ? FILE : window.innerWidth < 768 ? file("launch-small.mp4") : file("launch-hd.mp4");

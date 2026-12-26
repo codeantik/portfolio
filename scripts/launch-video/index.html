@@ -14,6 +14,7 @@ import { W, H, INK, PAPER, BLOOD, BRIGHT, GAS, MIST, BODY, FONT, canvas, g, clam
 import { castMystic, during, lips } from "./mystic.js";
 import { loadVoice, renderScore } from "./kit.js";
 import { score } from "./score.js";
+import { motion } from "./motion.js";
 await Promise.all([`700 40px ${FONT}`, `600 40px ${BODY}`, `400 40px ${BODY}`, `italic 400 40px ${BODY}`, '400 40px "Kalam"', '700 40px "Kalam"'].map((f) => document.fonts.load(f, "Aa")));
 const { film, find, leaf, mark, noises, note, page, pen, put, spot, swipe, tablet } = await import("./desk.js"); // it paints with the fonts, so they come first
 
@@ -155,7 +156,7 @@ function seek(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
   if (t >= POSTER - 1) { room(2); g.drawImage(scenery, 0, 0, W, H); g.drawImage(him(t, posed), 1700 - FACE[0], 6); text(9, 0, "Hi, I’m Ankit.", 150, 640, 200, { font: BODY, weight: 600 }); line(9, 0, "This is my resume,", 158, 800, 108); line(9, 0, "the short version.", 158, 918, 108); return finish(t); }
   const k = whole(t); room(t); if (k < 1) g.drawImage(film(t, view), 0, 0); host(t, k); if (k > 0.5) titles(t);
-  finish(t); const dark = Math.max(1 - span(t, 0, 0.5), span(t, T.end - 0.75, 0.65)); if (dark > 0) { g.fillStyle = `rgba(8,3,10,${dark})`; g.fillRect(0, 0, W, H); }
+  motion(g,t); finish(t); const dark = Math.max(1 - span(t, 0, 0.5), span(t, T.end - 0.75, 0.65)); if (dark > 0) { g.fillStyle = `rgba(8,3,10,${dark})`; g.fillRect(0, 0, W, H); }
 }
 document.body.append(canvas); seek(0);
 window.video = { canvas, seconds: T.end, poster: POSTER, seek, voice, cuts: T, score: () => renderScore({ seconds: T.end, voice, gain: 1 }, (s) => score(s, T, { said, done, V, FULL, noises })) };
