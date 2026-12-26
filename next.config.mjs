@@ -15,7 +15,7 @@ const config = {
   async headers() {
     return [
       { source: "/:path*", headers: security },
-      { source: "/(art|sound)/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
+      { source: "/(art|film|sound)/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
     ];
   },
 };
