@@ -2,7 +2,7 @@ export const personalData = {
   name: 'Ankit Singh',
   designation: 'Lead Full Stack AI Engineer',
   quote: 'I build reliable production systems.',
-  summary: '3.5+ years across backend, frontend and AI. I plan it, build it, ship it, and stay to keep it running.',
+  summary: 'I am Ankit Singh, known online as codeantik, a Lead Full Stack AI Engineer at Innowhyte with 3.5+ years across backend, frontend and AI. I plan it, build it, ship it, and stay to keep it running.',
   story: [
     {
       arc: 'Origin',

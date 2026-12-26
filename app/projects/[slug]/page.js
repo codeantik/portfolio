@@ -20,12 +20,12 @@ export async function generateMetadata({ params }) {
   const { project, story } = find((await params).slug);
   if (!story) return {};
   const url = `/projects/${project.slug}`;
-  const shared = { title: `${project.name} by Ankit Singh`, description: story.summary, images: ["/opengraph-image.png"] };
+  const shared = { title: `${project.name} by Ankit Singh`, description: story.summary, images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "Ankit Singh, Lead Full Stack AI Engineer" }] };
   return {
-    title: `${project.name}: how it works`,
+    title: `${project.name}: ${story.kind}`,
     description: story.summary,
     alternates: { canonical: url },
-    openGraph: { type: "article", siteName: "Ankit Singh", locale: "en_US", url, ...shared },
+    openGraph: { type: "article", siteName: "codeantik", locale: "en_US", url, ...shared },
     twitter: { card: "summary_large_image", ...shared },
   };
 }
@@ -57,7 +57,7 @@ export default async function ProjectPage({ params }) {
   const graph = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "WebApplication", "@id": `${url}#app`, name, description: story.summary, url: demo, mainEntityOfPage: url, applicationCategory: "WebApplication", operatingSystem: "Any", keywords: tools.join(", "), ...(code && { sameAs: code }), author: { "@type": "Person", "@id": `${SITE}/#ankit`, name: "Ankit Singh", url: SITE } },
+      { "@type": "WebApplication", "@id": `${url}#app`, name, description: story.summary, url: demo, mainEntityOfPage: url, operatingSystem: "Any", keywords: tools.join(", "), ...(code && { sameAs: code }), author: { "@type": "Person", "@id": `${SITE}/#ankit`, name: "Ankit Singh", url: SITE } },
       { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Ankit Singh", item: SITE }, { "@type": "ListItem", position: 2, name, item: url }] },
     ],
   };

@@ -11,7 +11,7 @@ export const dynamic = "force-static";
 export function GET() {
   const text = `# ${me.name}
 
-> ${me.designation}. ${me.quote} ${me.summary}
+> ${me.quote} ${me.summary}
 
 - [Portfolio](${SITE}/)
 - [Resume](${SITE}${me.resume})

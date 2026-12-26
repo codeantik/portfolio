@@ -1,6 +1,7 @@
-// The long version of each project, shown at /projects/<slug>. Every fact here comes from that project's own code and docs.
+// The long version of each project, shown at /projects/<slug>. `kind` finishes the page title in search results. Every fact here comes from that project's own code and docs.
 export const projectStories = {
   nimecue: {
+    kind: "AI anime recommender",
     summary: "An anime recommender that searches more than 2,500 titles by meaning, re-ranks them with an LLM and gives a reason for every pick.",
     purpose: "Choosing what to watch takes longer than it should. NimeCue lets you describe a mood, a length or a few titles you like, and returns up to ten ranked picks from its catalog. Connect AniList and your watch history shapes the results.",
     steps: [
@@ -16,6 +17,7 @@ export const projectStories = {
     ],
   },
   nocap: {
+    kind: "AI fact-checker with cited sources",
     summary: "A fact-checker that ranks sources by credibility, argues against its own verdicts and validates every citation before showing a result.",
     purpose: "A confident answer without evidence is no help when you want to know if something is true. NoCap takes a claim, an article, a link or an image and returns a verdict with sources you can open and read yourself.",
     steps: [
@@ -33,6 +35,7 @@ export const projectStories = {
     ],
   },
   "ai-research-copilot": {
+    kind: "company research agent",
     summary: "A multi-step LangGraph workflow that researches a company for a specific goal and writes a briefing with its sources cited.",
     purpose: "Researching a company as a partner is different from researching it as an acquisition. You give the copilot a company, its website and your goal in your own words, and the goal shapes every step of the research.",
     steps: [
@@ -50,6 +53,7 @@ export const projectStories = {
     ],
   },
   tabletalk: {
+    kind: "chat with your CSV files",
     summary: "Chat with your CSV files: questions become validated SQL, and answers come back as text, charts or tables.",
     purpose: "Questions about data often span several files. Upload related CSVs, ask in plain English, and TableTalk works out the query. Ask a follow-up such as \"now just the top 3\" and it builds on the previous answer.",
     steps: [
@@ -65,6 +69,7 @@ export const projectStories = {
     ],
   },
   "ai-social-content-agent": {
+    kind: "posts from a brief",
     summary: "An agent that turns a short brief or a voice note into a finished social post, with a caption and an image.",
     purpose: "Nonprofits have plenty to say and little time to write it. The agent asks a question if the brief is unclear, looks up current context, and drafts a post for LinkedIn, Facebook or Instagram.",
     steps: [
@@ -81,6 +86,7 @@ export const projectStories = {
     ],
   },
   "challenge-rewards-engine": {
+    kind: "event-driven rewards",
     summary: "An event-driven engine that tracks challenge progress and grants each reward exactly once, on PostgreSQL and a durable worker.",
     purpose: "Rewards have to be exact: a missed one annoys people, and a double one costs money. This engine sits behind a community forum, listens for events such as a new comment, and keeps progress, streaks and rewards correct even when events repeat.",
     steps: [

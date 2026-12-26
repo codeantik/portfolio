@@ -16,8 +16,8 @@ import './css/globals.css';
 const text = Grenze({ subsets: ['latin'], weight: ['400', '600'] });
 const gotisch = Grenze_Gotisch({ subsets: ['latin'], variable: '--font-gotisch' });
 
-const title = 'Ankit Singh | Lead Full Stack AI Engineer';
-const description = "Lead Full Stack AI Engineer building reliable production systems with TypeScript, Python and LLMs. See Ankit Singh's work at Innowhyte and Neki, plus live projects.";
+const title = 'Ankit Singh (codeantik) | Lead Full Stack AI Engineer';
+const description = 'Portfolio of Ankit Singh (codeantik), Lead Full Stack AI Engineer. Production LLM agents and RAG with TypeScript and Python, plus live projects you can try.';
 
 export const metadata = {
   metadataBase: new URL(SITE),
@@ -29,8 +29,8 @@ export const metadata = {
   publisher: 'Ankit Singh',
   category: 'technology',
   alternates: { canonical: '/' },
-  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
-  openGraph: { type: 'profile', firstName: 'Ankit', lastName: 'Singh', username: 'codeantik', siteName: 'Ankit Singh', locale: 'en_US', url: '/', title, description },
+  robots: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
+  openGraph: { type: 'profile', firstName: 'Ankit', lastName: 'Singh', username: 'codeantik', siteName: 'codeantik', locale: 'en_US', url: '/', title, description },
   twitter: { card: 'summary_large_image', title, description },
   formatDetection: { telephone: false },
 };
