@@ -3,7 +3,7 @@ import { certifications } from "@/utils/data/certifications";
 import { experiences } from "@/utils/data/experience";
 import { projectsData } from "@/utils/data/projects-data";
 import { skillGroups } from "@/utils/data/skills";
-import { SITE } from "@/utils/site";
+import { SITE, UPDATED } from "@/utils/site";
 import AboutSection from "./components/homepage/about";
 import Certifications from "./components/homepage/certifications";
 import ContactSection from "./components/homepage/contact";
@@ -22,8 +22,8 @@ const me = `${SITE}/#ankit`;
 const graph = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebSite", "@id": `${SITE}/#site`, url: SITE, name: personalData.name, inLanguage: "en", publisher: { "@id": me } },
-    { "@type": "ProfilePage", "@id": `${SITE}/#page`, url: SITE, name: `${personalData.name} | ${personalData.designation}`, isPartOf: { "@id": `${SITE}/#site` }, dateModified: new Date().toISOString(), primaryImageOfPage: `${SITE}/opengraph-image.png`, mainEntity: { "@id": me } },
+    { "@type": "WebSite", "@id": `${SITE}/#site`, url: SITE, name: personalData.devUsername, alternateName: personalData.name, inLanguage: "en", publisher: { "@id": me } },
+    { "@type": "ProfilePage", "@id": `${SITE}/#page`, url: SITE, name: `${personalData.name} | ${personalData.designation}`, isPartOf: { "@id": `${SITE}/#site` }, dateModified: UPDATED, primaryImageOfPage: `${SITE}/opengraph-image.png`, mainEntity: { "@id": me } },
     {
       "@type": "Person",
       "@id": me,

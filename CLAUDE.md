@@ -10,6 +10,7 @@ npm run build    # Production build
 npm run start    # Start production server
 npm run lint     # ESLint check
 npm run deploy   # Build with vinext and publish to Cloudflare Workers
+npm run indexnow # Tell Bing and other IndexNow engines about changed pages, once they are live
 ```
 
 There are no tests in this project.
@@ -85,4 +86,4 @@ To update portfolio content, only these data files need to change — no compone
 
 **Contact form flow** — `ContactForm` (client component) POSTs to `/api/contact`, which uses Nodemailer with Gmail SMTP to send the message to `EMAIL_ADDRESS`.
 
-**Search and sharing** — title, description and social tags are in `app/layout.js`, structured data in `app/page.js`, plus `app/sitemap.js`, `robots.js`, `manifest.js`, `opengraph-image.png` and `llms.txt/route.js` (the portfolio as plain text, built from the data files). All addresses come from `utils/site.js`. Icons: `app/icon.svg` is the source of `favicon.ico`, `apple-icon.png` and `public/icon-*.png`.
+**Search and sharing** — title, description and social tags are in `app/layout.js`, structured data in `app/page.js`, plus `app/sitemap.js`, `robots.js`, `manifest.js`, `opengraph-image.png` and `llms.txt/route.js` (the portfolio as plain text, built from the data files). All addresses come from `utils/site.js`, along with `UPDATED`, the date search engines are given: move it when the content changes. The `kind` of a project story finishes its page title. Icons: `app/icon.svg` is the source of `favicon.ico`, `apple-icon.png` and `public/icon-*.png`.
