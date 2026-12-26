@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hi, I'm Ankit: his resume, walked through</title>
+<!-- Every frame is a function of time: open it (render.mjs serves it), then call video.seek(seconds). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Grenze:ital,wght@0,400;0,600;1,400&family=Kalam:wght@400;700&display=block">
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/jsm/": "/node_modules/three/examples/jsm/" } }</script>
+<style>body { margin: 0; background: #0d0710; --font-brush: "Grenze Gotisch" } canvas { width: 100vw }</style>
+</head>
+<body>
+<script type="module">
+import { W, H, INK, PAPER, BLOOD, BRIGHT, GAS, MIST, BODY, FONT, canvas, g, clamp, mix, span, out, into, smooth, back, rand, el, image, drawSky, drawFog, ridge, words, finish, glow } from "./stage.js";
+import { castMystic, during, lips } from "./mystic.js";
+import { loadVoice, renderScore } from "./kit.js";
+import { score } from "./score.js";
+await Promise.all([`700 40px ${FONT}`, `600 40px ${BODY}`, `400 40px ${BODY}`, `italic 400 40px ${BODY}`, '400 40px "Kalam"', '700 40px "Kalam"'].map((f) => document.fonts.load(f, "Aa")));
+const { film, find, leaf, mark, noises, note, page, pen, put, spot, swipe, tablet } = await import("./desk.js"); // it paints with the fonts, so they come first
+
+// ---------- time. A line starts `lead` seconds after the one before has ended, plus that one's `pause`.
+const voice = await loadVoice(), T = {}, V = {};
+{ let clock = 0; for (const l of voice) { T[l.id] = clock; l.at = clock + l.lead; V[l.id] = l; clock = l.at + l.seconds + l.pause; } T.end = clock; }
+const DIGITS = { two: "2", three: "3", four: "4", thirty: "30", fifty: "50", hundred: "100", phase: "Phase" };
+/** When he says a word of a line, by how it begins. */
+const said = (id, word) => { const hit = V[id].words.find(([w]) => [word, DIGITS[word] ?? word].some((s) => w.toLowerCase().startsWith(s.toLowerCase()))); if (!hit) throw new Error(`"${word}" is not heard in ${id}: ${V[id].words.map(([w]) => w).join(" ")}`); return V[id].at + hit[1]; };
+const done = (id) => V[id].at + V[id].seconds;
+
+// ---------- the real screens, from capture.mjs
+const rects = await (await fetch("screens/rects.json")).json(), many = (name, n) => Promise.all(Array.from({ length: n + 1 }, (_, i) => image(`screens/${name}${String(i).padStart(2, "0")}.jpg`)));
+const [mood, claim, picks, proof] = await Promise.all([many("mood", rects.mood.n), many("claim", rects.claim.n), image("screens/picks.png"), image("screens/proof.png")]);
+const BAR = 74, travel = (stops, t) => { const i = Math.max(0, stops.findLastIndex(([s]) => t >= s)), [, a] = stops[i], next = stops[i + 1]; if (!next) return a; const k = smooth(clamp((t - next[0] + 0.8) / 0.8)); return a.map((v, j) => mix(v, next[1][j], k)); };
+/** Part of a page on the tablet, under its address: x, y and width in the page's own pixels. */
+const shows = (c, img, [x, y, w], alpha = 1) => { const k = img === proof ? img.width / 860 : img.width / 1280; c.globalAlpha = alpha; c.drawImage(img, x * k, y * k, w * k, w * k * (1000 - BAR) / 1600, 0, BAR, 1600, 1000 - BAR); c.globalAlpha = 1; };
+const address = (c, text) => { c.fillStyle = "#e6dfea"; c.fillRect(0, 0, 1600, BAR); c.fillStyle = "#fff"; c.beginPath(); c.roundRect(430, 12, 740, BAR - 24, 25); c.fill(); c.fillStyle = "#2a1d31"; c.font = `600 38px ${BODY}`; c.textAlign = "center"; c.fillText(text, 800, 50); c.fillStyle = BLOOD; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(44 + i * 40, BAR / 2, 10, 0, 7); c.fill(); } };
+const slot = (x, y) => { const [a, b] = spot(x, y); return { x: a, y: b }; };
+{
+  const typeA = said("anime", "built") + 0.3, sentA = said("anime", "real") - 0.25, swapped = T.claim + 0.1, typeB = T.claim + 0.35, sentB = said("claim", "against") - 0.1;
+  tablet({ x: 800, y: 70, turn: -0.02, key: (t) => (t < T.anime - 2 ? 0 : t > T.words + 2 ? 1 : t), draw: (c, _, t) => {
+    const slide = smooth(span(t, swapped, 0.35)); // one app pushes the other aside
+    if (slide < 1) { const k = smooth(span(t, sentA, 0.25)); if (k < 1) shows(c, mood[Math.round(span(t, typeA, 1.1) * (mood.length - 1))], [40, 300, 760]); if (k > 0) shows(c, picks, travel([[0, [0, 440, 1280]], [sentA + 1.25, [10, 508, 944]]], t), k); address(c, "nimecue.com"); }
+    if (slide) { c.save(); c.translate((1 - slide) * 1600, 0); const k = smooth(span(t, sentB, 0.2)); if (k < 1) shows(c, claim[Math.round(span(t, typeB, 1) * (claim.length - 1))], [6, 530, 742]); if (k > 0) shows(c, proof, travel([[0, [0, 62, 860]], [said("claim", "polite") + 0.1, [58, 782, 720]]], t), k); address(c, "nocapz.fyi"); c.restore(); }
+  } });
+}
+
+// ---------- what the pencil does
+put(page, (t) => { const k = 1 - out(span(t, T.resume + 0.25, 1.1)); page.position.set(260 * k, -1500 * k, 0.6 + 40 * k); page.rotation.z = -0.35 * k; });
+mark("line", find("Computer Science and Engineering"), said("college", "computer"), said("college", "computer") + 0.7); mark("ring", find("2000+"), said("college", "2000"), said("college", "2000") + 0.6);
+mark("line", find("average deployment time"), said("signzy", "average"), said("signzy", "average") + 0.8); mark("ring", find("30%"), said("signzy", "30"), said("signzy", "30") + 0.5);
+mark("line", find("one of two developers"), said("neki", "two"), said("neki", "two") + 0.75);
+mark("line", find("half of Phase 2 within 4 months"), said("owner", "four"), said("owner", "four") + 1.3);
+for (const [word, phrase] of [["data", "data models"], ["API", "backend APIs"], ["front", "frontend"], ["infra", "infrastructure"], ["test", "testing"]]) { const from = said("owner", word) - 0.05; mark("line", find(phrase, "end-to-end"), from, from + 0.34); }
+mark("line", find("production LangGraph agent"), said("agent", "production") - 0.05, said("agent", "production") + 0.9); mark("line", find("RAG knowledge base"), said("agent", "rag") - 0.05, said("agent", "rag") + 0.9);
+mark("ring", find("50%"), said("bill", "half") - 0.1, said("bill", "half") + 0.45); mark("ring", find("Jul 2023 – Aug 2026"), said("bill", "three") - 0.05, said("bill", "three") + 0.65); mark("line", find("monitoring and rollbacks"), said("bill", "keep"), said("bill", "keep") + 0.7);
+mark("line", find("grounded, verifiable answers"), said("defence", "one") - 0.1, said("defence", "one") + 1);
+for (const [word, phrase, after] of [["Type", "TypeScript", "Languages"], ["Python", "Python", "Languages"], ["React", "React", "Frontend"], ["Fast", "FastAPI", "Backend"], ["Lang", "LangGraph", "frameworks"], ["Post", "PostgreSQL", "Databases"], ["AWS", "AWS", "Databases"], ["Azure", "Azure", "(EC2"]]) swipe(find(phrase, after), said("words", word) - 0.05);
+
+// ---------- his notes
+const INKY = "#1b1230", RED = "#b8102c";
+/** A tree that grows level by level. */
+const tree = (c, x, y, depth, w, h, grown) => { const at = (d, i) => [x + ((i + 0.5) / 2 ** d - 0.5) * w, y + d * h]; c.strokeStyle = INKY; c.lineWidth = 1.6; c.lineCap = "round"; for (let d = 1; d < depth; d++) for (let i = 0; i < 2 ** d; i++) { const k = clamp(grown - d + 0.5) , [ax, ay] = at(d - 1, i >> 1), [bx, by] = at(d, i); if (k) { c.beginPath(); c.moveTo(ax, ay); c.lineTo(mix(ax, bx, k), mix(ay, by, k)); c.stroke(); } } for (let d = 0; d < depth; d++) for (let i = 0; i < 2 ** d; i++) { const k = back(clamp((grown - d) * 2)), [ax, ay] = at(d, i); if (grown > d) { c.beginPath(); c.arc(ax, ay, Math.max(0, (d ? 5.6 : 6.6) * k), 0, 7); c.fillStyle = d ? "#f1f6c4" : RED; c.fill(); c.stroke(); } } };
+const steps = (t, from, dur, n = 40) => Math.round(span(t, from, dur) * n) / n;
+{ const from = said("college", "solved"), work = said("college", "real"); leaf({ ...slot(214, 640), w: 156, h: 156, turn: 0.04, from, to: T.signzy + 0.2, key: (t) => steps(t, from + 0.1, 1.5), draw: (c, k) => { note(c, 156, 156); pen(c, "practice", 78, 34, 25); tree(c, 78, 58, 4, 128, 26, k * 4.6); } });
+  leaf({ ...slot(392, 636), w: 156, h: 156, turn: -0.05, from: work, to: T.signzy + 0.28, key: (t) => steps(t, work + 0.5, 0.5), draw: (c, k) => { note(c, 156, 156); pen(c, "work", 78, 34, 25); tree(c, 78, 88, 1, 100, 20, k * 1.5); } }); }
+{ const from = T.signzy + 0.75, cut = said("signzy", "30"), bye = said("signzy", "nobody"); leaf({ ...slot(452, 312), w: 172, h: 150, turn: -0.05, from, to: T.neki + 0.3, key: (t) => steps(t, from + 0.2, 1.1) + 10 * steps(t, cut, 0.5) + 100 * steps(t, bye + 0.2, 0.5), draw: (c, _, t) => {
+  note(c, 172, 150); pen(c, "Deploying…", 86, 40, 26); const full = 140, k = smooth(span(t, cut, 0.5)), load = span(t, from + 0.2, 1.1), wave = span(t, bye + 0.2, 0.5); c.lineWidth = 2; c.strokeStyle = INKY; c.fillStyle = INKY; c.strokeRect(16, 58, mix(full, full * 0.7, k), 24); c.save(); c.beginPath(); c.rect(16, 58, mix(full, full * 0.7, k), 24); c.clip(); for (let i = 0; i < 30; i++) if (i / 30 < load) { c.beginPath(); c.moveTo(18 + i * 4.8, 80); c.lineTo(23 + i * 4.8, 60); c.stroke(); } c.restore();
+  if (k) { c.save(); c.translate(16 + full * 0.85 + k * 5, 70 + k * k * 34); c.rotate(k * 0.35); c.strokeStyle = RED; c.strokeRect(-full * 0.15, -12, full * 0.3, 24); pen(c, "30%", 0, 6, 17, { color: RED }); c.restore(); } if (wave) { c.globalAlpha = wave; pen(c, "bye!", 60, 122, 28, { color: RED }); c.globalAlpha = 1; }
+} }); }
+{ const from = said("neki", "so") - 0.1, all = said("owner", "hundred"); leaf({ ...slot(212, 206), w: 146, h: 146, turn: 0.05, from, to: T.agent + 0.25, key: (t) => steps(t, said("neki", "fifty"), 0.6) + 10 * steps(t, all, 0.6), draw: (c, _, t) => {
+  note(c, 146, 146); pen(c, "Who broke it?", 73, 28, 18.5); const k = smooth(span(t, said("neki", "fifty"), 0.6)), f = smooth(span(t, all, 0.6)), a = -Math.PI / 2, b = a + Math.PI * (k + f); c.save(); c.translate(73, 87); c.beginPath(); c.arc(0, 0, 45, 0, 7); c.lineWidth = 2; c.strokeStyle = INKY; c.fillStyle = "#f1f6c4"; c.fill(); if (k) { c.fillStyle = RED; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 45, a, b); c.closePath(); c.fill(); c.stroke(); } c.beginPath(); c.arc(0, 0, 45, 0, 7); c.stroke(); if (k > 0.8) pen(c, "me", mix(22, 0, f), 8, mix(21, 34, f), { color: "#fff" }); if (k > 0.8 && f < 0.4) pen(c, "not me", -22, 5, 13); c.restore();
+} }); }
+{ const from = said("agent", "looks") - 0.25; leaf({ ...slot(462, 214), w: 162, h: 146, turn: -0.04, from, to: T.bill + 0.2, key: (t) => (t < from ? 0 : Math.floor((t - from) * 5)), draw: (c, k) => { // it reads first
+  note(c, 162, 146); pen(c, "let me check…", 81, 28, 20); const scan = Math.sin(k * 0.9) * 5; c.save(); c.translate(81, 74); c.strokeStyle = c.fillStyle = INKY; c.lineWidth = 2.2; c.lineJoin = "round"; c.lineCap = "round"; c.beginPath(); c.moveTo(0, -24); c.lineTo(0, -33); c.stroke(); c.beginPath(); c.arc(0, -36, 3.4, 0, 7); c.fillStyle = RED; c.fill(); c.stroke();
+  c.fillStyle = "#f1f6c4"; c.beginPath(); c.roundRect(-30, -24, 60, 42, 9); c.fill(); c.stroke(); for (const x of [-13, 13]) { c.beginPath(); c.arc(x, -6, 8, 0, 7); c.fillStyle = "#fff"; c.fill(); c.stroke(); c.beginPath(); c.arc(x + scan * 0.7, -2.5, 3.2, 0, 7); c.fillStyle = INKY; c.fill(); }
+  c.fillStyle = "#fff"; c.beginPath(); c.moveTo(0, 30); c.quadraticCurveTo(-24, 17, -52, 26); c.lineTo(-52, 60); c.quadraticCurveTo(-24, 50, 0, 62); c.quadraticCurveTo(24, 50, 52, 60); c.lineTo(52, 26); c.quadraticCurveTo(24, 17, 0, 30); c.lineTo(0, 62); c.fill(); c.stroke(); c.lineWidth = 1.5; for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(d * 9, 34 + i * 8); c.quadraticCurveTo(d * 26, 27 + i * 8, d * 44, 32 + i * 8); c.stroke(); } c.restore();
+} }); }
+{ // the bill, in two pieces. No amounts: the resume does not give any
+  const from = T.bill + 0.35, rip = said("bill", "half"), w = 128, h = 192, edge = Array.from({ length: 17 }, (_, i) => [i / 16 * w, h / 2 + (rand(i, 70) - 0.5) * 11]);
+  const draw = (top) => (c) => { c.save(); c.beginPath(); c.moveTo(0, top ? 0 : h); for (const [x, y] of edge) c.lineTo(x, y); c.lineTo(w, top ? 0 : h); c.closePath(); c.clip(); c.fillStyle = "#cfe0ea"; c.fillRect(0, 0, w, h); c.fillStyle = INKY; c.textAlign = "center"; c.font = `700 27px ${FONT}`; c.fillText("AWS bill", w / 2, 36); c.fillStyle = "rgba(27,18,48,.55)"; for (let i = 0; i < 6; i++) { c.fillRect(14, 56 + i * 15, 34 + rand(i, 71) * 26, 4.5); c.fillRect(w - 14 - 16 - rand(i, 72) * 10, 56 + i * 15, 16 + rand(i, 72) * 10, 4.5); } c.fillStyle = INKY; c.fillRect(14, 150, w - 28, 1.6); c.font = `700 19px ${BODY}`; c.textAlign = "left"; c.fillText("Total", 14, 174); c.textAlign = "right"; c.fillText("smaller", w - 14, 174); c.restore(); };
+  for (const top of [true, false]) leaf({ ...slot(456, 284), z: top ? 1.5 : 2, w, h, turn: -0.07, from, to: T.tax + 1, curl: 5, seeThrough: true, draw: draw(top), also: (t, m) => { const k = out(span(t, rip, 0.7)), q = top ? 0.12 : 1; m.position.x += (top ? 6 : 46) * k; m.position.y += (top ? 8 : -58) * k; m.position.z += Math.sin(Math.PI * clamp((t - rip) / 0.5)) * 34 * q; m.rotation.z += (top ? 0.05 : -0.26) * k; } });
+}
+{ const from = T.defence - 0.6, thump = said("defence", "defen"); leaf({ x: -628, y: 60, z: -8, w: 330, h: 232, turn: 0.03, from: from - 1, to: 1e9, curl: 5, key: (t) => +(t >= thump), draw: (c, stamped) => {
+  c.fillStyle = "#f8f4ee"; c.fillRect(0, 0, 330, 232); c.strokeStyle = "rgba(27,18,48,.5)"; c.lineWidth = 1.2; c.strokeRect(10, 10, 310, 212); c.fillStyle = INKY; c.textAlign = "left"; c.font = `700 30px ${FONT}`; c.fillText("Tax return", 24, 44); c.font = `italic 400 15px ${BODY}`; c.textAlign = "right"; c.fillText("not a real one", 306, 42); c.fillStyle = "rgba(27,18,48,.5)"; c.fillRect(24, 56, 282, 1.4); c.fillStyle = INKY; c.textAlign = "left"; c.font = `600 19px ${BODY}`; c.fillText("How did you get this number?", 24, 86);
+  pen(c, "The AI sounded", 28, 126, 30, { align: "left", color: "#1f2f7a", weight: 400 }); pen(c, "confident.", 28, 162, 30, { align: "left", color: "#1f2f7a", weight: 400 }); c.fillStyle = "rgba(27,18,48,.35)"; for (const y of [132, 168, 204]) c.fillRect(24, y, 282, 1);
+  if (stamped) { c.save(); c.translate(206, 176); c.rotate(-0.17); c.globalAlpha = 0.88; c.strokeStyle = c.fillStyle = "#c3102c"; c.lineWidth = 5; c.strokeRect(-94, -30, 188, 60); c.lineWidth = 1.5; c.strokeRect(-87, -23, 174, 46); c.font = `700 34px ${FONT}`; c.textAlign = "center"; c.fillText("Not a defence", 0, 11); c.globalCompositeOperation = "destination-out"; for (let i = 0; i < 420; i++) { c.globalAlpha = rand(i, 80) * 0.8; c.fillRect((rand(i, 81) - 0.5) * 200, (rand(i, 82) - 0.5) * 70, 1 + rand(i, 83) * 2, 1); } c.globalCompositeOperation = "destination-over"; c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#f8f4ee"; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); }
+} }); }
+
+// ---------- the camera over the desk: [from, how long it takes to get there, where it settles, where it drifts to]. x and y are on the page.
+const over = (x, y, wide, more) => ({ ...slot(x, y), wide, tilt: 0.5, yaw: 0, roll: 0, lens: 4.5, ...more }), SHOTS = [
+  [0, 0, over(330, 430, 2150, { tilt: 0.34 }), over(330, 430, 1700, { tilt: 0.34 })],
+  [T.college - 0.1, 1.5, over(312, 716, 560, { yaw: 0.1, roll: 0.02 }), over(306, 712, 520, { yaw: 0.06, roll: 0.01 })],
+  [T.signzy, 1.2, over(330, 362, 540, { yaw: -0.1, roll: -0.02 }), over(326, 360, 500, { yaw: -0.06, roll: -0.012 })],
+  [T.neki, 1.1, over(362, 262, 520, { yaw: 0.1, roll: 0.015 }), over(364, 262, 490, { yaw: 0.05 })],
+  [said("owner", "Then") - 0.2, 1.4, over(364, 262, 500, { yaw: -0.04 }), over(368, 262, 484, { yaw: 0.02 })],
+  [T.agent, 1.1, over(352, 276, 500, { yaw: 0.06, roll: 0.012 }), over(354, 278, 478, { yaw: 0.03 })],
+  [T.bill, 1.1, over(350, 344, 500, { yaw: -0.08, roll: -0.015 }), over(346, 344, 480, { yaw: -0.05 })],
+  [said("bill", "stayed") - 0.35, 1.0, over(268, 322, 500, { yaw: 0.06 }), over(272, 322, 484, { yaw: 0.08 })],
+  [T.defence - 0.5, 0, { x: -598, y: 40, wide: 520, tilt: 0.44, yaw: 0.08, roll: 0.02, lens: 4.5 }, { x: -600, y: 42, wide: 480, tilt: 0.44, yaw: 0.05, roll: 0.01, lens: 4.5 }],
+  [said("defence", "every") - 0.35, 1.3, over(420, 236, 480, { yaw: -0.06 }), over(424, 236, 450, { yaw: -0.02 })],
+  [T.anime - 0.1, 1.5, { x: 876, y: 40, wide: 960, tilt: 0.42, yaw: -0.07, roll: -0.01, lens: 3.5 }, { x: 872, y: 44, wide: 900, tilt: 0.4, yaw: -0.02, roll: 0, lens: 3.5 }],
+  [T.claim, 0.9, { x: 868, y: 46, wide: 900, tilt: 0.42, yaw: 0.05, roll: 0.01, lens: 3.5 }, { x: 864, y: 48, wide: 850, tilt: 0.4, yaw: 0.02, roll: 0, lens: 3.5 }],
+  [T.words - 0.1, 1.5, over(322, 642, 540, { yaw: 0.06 }), over(318, 640, 500, { yaw: 0.02 })],
+];
+const blend = (a, b, k) => Object.fromEntries(Object.keys(a).map((key) => [key, mix(a[key], b[key], k)]));
+const settle = (i, t) => { const [from, , a, b] = SHOTS[i], end = SHOTS[i + 1]?.[0] ?? T.me + 1; return blend(a, b, clamp((t - from) / (end - from + 1.4))); };
+function view(t) { const i = SHOTS.findLastIndex(([from]) => t >= from), [from, move] = SHOTS[Math.max(0, i)], k = move ? smooth(smooth(clamp((t - from) / move)) * 0.6 + clamp((t - from) / move) * 0.4) : 1, now = settle(Math.max(0, i), t); if (k >= 1 || i < 1) return now; const v = blend(settle(i - 1, t), now, k), hop = Math.sin(Math.PI * k); v.wide *= 1 + 0.22 * hop; return v; }
+
+// ---------- him. In full while he introduces himself, then in the moon at the corner of the desk
+const speech = voice.map((l) => ({ at: l.at, mouth: lips(l.buffer) })), RIG = { w: 2200, h: 1500, box: [640, 150, 920, 1232] }, him = await castMystic(RIG, speech);
+const FULL = [[-1, T.resume + 0.15], [T.tax - 0.35, T.defence - 0.05], [T.me - 0.35, 1e9]], MOVE = 0.95, whole = (t) => Math.max(...FULL.map(([a, b]) => Math.min(a < 0 ? 1 : smooth(span(t, a, MOVE)), 1 - smooth(span(t, b, MOVE)))));
+const act = (t) => {
+  const on = (from, to, a, b) => during(t, from, to, a, b), hat = said("honest", "hat"), tip = on(hat - 0.25, hat + 0.95, 0.35, 0.35), mine = on(said("honest", "facts") - 0.2, done("honest") + 0.2, 0.4, 0.4), wave = on(V.hello.at - 0.25, said("hello", "lead") - 0.1, 0.45, 0.5), give = on(V.resume.at - 0.1, done("resume") + 0.3, 0.5, 0.5);
+  const off = V.hat.at + 0.55, lift = smooth(span(t, off, 0.5)), bow = on(off + 0.75, off + 2.2, 0.6, 0.6), stern = on(said("defence", "tax") - 0.1, said("defence", "every") - 0.2, 0.4, 0.5), jokes = [[said("college", "real"), done("college")], [said("signzy", "nobody"), done("signzy")], [said("neki", "fifty"), done("neki")], [said("owner", "hundred") - 0.2, done("owner")], [said("agent", "more") - 0.1, done("agent")], [said("claim", "family") - 0.3, done("claim")]].reduce((s, [a, b]) => s + on(a, b + 0.55, 0.35, 0.4), 0);
+  const count = on(said("me", "plan") - 0.3, done("me") + 0.1, 0.4, 0.5), ask = on(V.check.at - 0.2, said("check", "please") - 0.1, 0.4, 0.5), hello = on(said("check", "say") - 0.2, done("check") + 0.35, 0.35, 0.45), job = on(V.tax.at, done("tax") + 0.2, 0.5, 0.5), grip = on(off - 0.55, 1e6, 0.45), tippy = on(hat - 0.55, hat + 1.2, 0.35, 0.35);
+  const right = [["brim", Math.max(grip, tippy)], ["wave", Math.max(wave, hello)], ["claim", Math.max(stern, count)], ["greet", Math.max(give, job)]].reduce((a, b) => (b[1] > a[1] ? b : a)), left = [["heart", mine], ["palm", ask]].reduce((a, b) => (b[1] > a[1] ? b : a));
+  const look = whole(t) < 0.5 ? 1 : 0; // from the corner he glances at the page
+  return { right, left, hat: 0.24 * tip + 0.34 * lift, lift: 0.03 * tip + 0.15 * lift, nod: 0.12 * tip + 0.12 * bow + 0.06 * stern, smirk: 0.45 + 0.5 * clamp(jokes) + 0.3 * tip - 0.5 * stern, brow: 0.25 + 0.6 * clamp(jokes) + 0.4 * wave + 0.5 * tip - 0.35 * stern, grin: 0.5 * hello + 0.35 * wave, wink: on(done("honest") - 0.05, done("honest") + 0.4, 0.12, 0.16), turn: look * (-0.16 + 0.1 * Math.sin(t * 0.9)) * (1 - clamp(jokes)) + 0.05 * Math.sin(t * 0.7), gaze: [look * -0.55 * (1 - clamp(jokes)) * (0.5 + 0.5 * Math.sin(t * 1.1)), look * 0.1], tilt: 0.05 * clamp(jokes) + 0.03 * Math.sin(t * 0.6), bow: 0.35 * bow };
+};
+// His room: papered wall, a window with the site's own night in it, a gas lamp.
+const GLASS = new Path2D("M1120 1500V560Q1120 40 1650 -60Q2180 40 2180 560V1500Z"), WALL = el(W, H, (c) => {
+  c.fillStyle = "#1d0d1a"; c.fillRect(0, 0, W, H); c.strokeStyle = "rgba(190,60,90,.13)"; c.fillStyle = "rgba(190,60,90,.1)"; c.lineWidth = 4;
+  for (let y = 0, row = 0; y < H + 160; y += 130, row++) for (let x = row % 2 ? 0 : 95; x < W + 95; x += 190) { c.save(); c.translate(x, y); c.beginPath(); c.moveTo(0, -104); c.quadraticCurveTo(74, 0, 0, 104); c.quadraticCurveTo(-74, 0, 0, -104); c.stroke(); c.beginPath(); c.moveTo(-34, 0); c.quadraticCurveTo(0, -34, 34, 0); c.quadraticCurveTo(0, 34, -34, 0); c.stroke(); c.beginPath(); c.arc(0, 0, 9, 0, 7); c.fill(); c.restore(); }
+  c.globalCompositeOperation = "destination-out"; c.fillStyle = "#000"; c.fill(GLASS); c.globalCompositeOperation = "source-over"; c.lineJoin = "round"; for (const [w, color] of [[88, "#12070f"], [58, "#32131f"], [22, "#4a1c2b"]]) { c.lineWidth = w; c.strokeStyle = color; c.stroke(GLASS); }
+  c.save(); c.clip(GLASS); for (const [w, color] of [[34, "#12070f"], [16, "#3a1623"]]) { c.lineWidth = w; c.strokeStyle = color; c.beginPath(); c.moveTo(1470, -100); c.lineTo(1470, H); c.moveTo(1830, -100); c.lineTo(1830, H); c.moveTo(1100, 520); c.lineTo(2200, 520); c.moveTo(1100, 1010); c.lineTo(2200, 1010); c.stroke(); } c.restore();
+  const shade = c.createRadialGradient(820, 520, 200, 900, 640, 1700); shade.addColorStop(0, "rgba(13,7,16,0)"); shade.addColorStop(1, "rgba(13,7,16,.82)"); c.globalCompositeOperation = "source-atop"; c.fillStyle = shade; c.fillRect(0, 0, W, H);
+}), SOFT = el(W, H, (c) => { c.filter = "blur(7px)"; c.drawImage(WALL, 0, 0); }), scenery = el(W / 2, H / 2), sc = scenery.getContext("2d");
+function room(t) { // painted once a frame, half size: it is out of focus anyway
+  drawSky(t, { moon: [1690, 470, 400], glow: 1.05, low: 1.2 }); ridge(true, { y: 40, x: 260, scale: 1.5 }); drawFog(t, 0.7, 0.42); ridge(false, { y: 110, x: 330, scale: 1.45, lit: (i) => (rand(i, 50) < 0.5 ? 0.6 + 0.4 * (rand(i, Math.floor(t / 6)) > 0.15) : 0) }); drawFog(t + 30, 0.35, 0.72);
+  sc.filter = "blur(5px)"; sc.drawImage(canvas, 0, 0, W / 2, H / 2); sc.filter = "none"; sc.drawImage(SOFT, 0, 0, W / 2, H / 2);
+}
+const FACE = [1100, 660], SPOT = [W - 316, H - 292], R = 232;
+/** Him and his room, seen through a round window that grows with k until it is the whole picture. */
+function host(t, k) {
+  const c = him(t, act), push = 1 + 0.035 * Math.sin(t * 0.21), s = mix(0.58, push, k), x = mix(SPOT[0], 1690, k), y = mix(SPOT[1] + 30, FACE[1] + 10, k), r = mix(R, 1900, into(k) * 0.35 + k * 0.65), cx = mix(SPOT[0], W / 2, k), cy = mix(SPOT[1], H / 2, k);
+  g.save(); if (k < 1) { g.save(); g.shadowColor = "rgba(6,2,8,.75)"; g.shadowBlur = 60; g.shadowOffsetY = 22; g.fillStyle = INK; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.restore(); }
+  g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip(); const b = mix(0.62, 1.02 + 0.02 * Math.sin(t * 0.21), smooth(clamp(k * 2))), fit = (at, c, size) => Math.max(Math.min(at, Math.max(0, c - r)), Math.min(size, c + r) - size * b); g.drawImage(scenery, 0, 0, W / 2, H / 2, fit(cx - mix(1690, W / 2, k) * b, cx, W), fit(cy - mix(500, H / 2, k) * b, cy, H), W * b, H * b); g.restore();
+  if (k < 1) { g.lineWidth = mix(11, 0.1, k); g.strokeStyle = PAPER; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }
+  g.beginPath(); g.arc(cx, cy, r - mix(5, 0, k), 0, 7); g.rect(cx - r, cy - r * 2.2, 2 * r, 2.2 * r); if (k < 1) { const p = new Path2D(); p.arc(cx, cy, r - 5, 0, Math.PI); p.lineTo(cx - r + 5, cy - 2.4 * r); p.lineTo(cx + r - 5, cy - 2.4 * r); p.closePath(); g.clip(p); }
+  g.drawImage(c, x - FACE[0] * s, y - FACE[1] * s, RIG.w * s, RIG.h * s); g.restore();
+}
+const text = (t, from, string, x, y, size, options) => words(string, x, y, size, { k: span(t, from, 0.6), ...options });
+const line = (t, from, string, x, y, size, options) => { const k = smooth(span(t, from, 0.4)); if (!k) return; g.save(); g.globalAlpha *= k; words(string, x - (1 - k) * 30, y, size, { font: BODY, weight: 600, ...options }); g.restore(); };
+/** What stands next to him, gone again at `to`. */
+const beside = (t, from, to, draw) => { const a = 1 - smooth(span(t, to, 0.35)); if (t < from || !a) return; g.save(); g.globalAlpha = a; draw(); g.restore(); };
+function titles(t) {
+  beside(t, 0, T.resume + 0.1, () => {
+    text(t, V.hello.at + 0.45, "Ankit Singh", 150, 480, 236); line(t, said("hello", "lead") - 0.05, "Lead Full Stack AI Engineer", 158, 610, 100);
+    [["Voice", "AI", said("honest", "AI")], ["Hat", "borrowed", said("honest", "borrowed")], ["Facts", "mine", said("honest", "mine")]].forEach(([a, b, at], i) => { const y = 850 + i * 116; line(t, said("honest", "voice") - 0.1 + i * 0.06, a, 160, y, 84, { color: MIST, weight: 400 }); line(t, at - 0.05, b, 420, y, 84, { color: i === 2 ? GAS : PAPER }); });
+  });
+  beside(t, T.tax, T.defence - 0.15, () => { text(t, said("tax", "at") + 0.15, "Innowhyte", 150, 560, 216, { font: BODY, weight: 600 }); line(t, said("tax", "lead") - 0.05, "Lead Full Stack AI Engineer", 158, 690, 100); line(t, said("tax", "lead") + 0.15, "August 2026 to present", 160, 806, 80, { color: MIST, weight: 400 }); line(t, said("tax", "tax") - 0.05, "AI tax and finance platform", 160, 912, 80, { color: MIST, weight: 400 }); });
+  beside(t, T.me, T.check - 0.05, () => { [["plan", "Plan it."], ["build", "Build it."], ["ship", "Ship it."], ["stay", "Stay, and"], ["keep", "keep it running."]].forEach(([w, s], i) => text(t, said("me", w) - 0.1, s, 150, 400 + i * 160, 156, { color: i > 2 ? GAS : PAPER })); });
+  beside(t, T.check, 1e9, () => { text(t, said("check", "code") - 0.1, "codeantik.com", 150, 640, 192, { color: GAS }); line(t, said("check", "check") - 0.05, "Every project, with its story", 158, 780, 88); line(t, said("check", "check") + 0.2, "The full resume, one page", 158, 886, 88); line(t, said("check", "say") - 0.05, "linkedin.com/in/codeantik", 158, 1010, 76, { color: MIST, weight: 400 }); });
+}
+const POSTER = T.end + 5, posed = () => ({ right: ["brim", 1], hat: 0.14, lift: 0.02, smirk: 1, brow: 0.5, steady: 1 });
+function seek(t) {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
+  if (t >= POSTER - 1) { room(2); g.drawImage(scenery, 0, 0, W, H); g.drawImage(him(t, posed), 1700 - FACE[0], 6); text(9, 0, "Hi, I’m Ankit.", 150, 640, 200, { font: BODY, weight: 600 }); line(9, 0, "This is my resume,", 158, 800, 108); line(9, 0, "the short version.", 158, 918, 108); return finish(t); }
+  const k = whole(t); room(t); if (k < 1) g.drawImage(film(t, view), 0, 0); host(t, k); if (k > 0.5) titles(t);
+  finish(t); const dark = Math.max(1 - span(t, 0, 0.5), span(t, T.end - 0.75, 0.65)); if (dark > 0) { g.fillStyle = `rgba(8,3,10,${dark})`; g.fillRect(0, 0, W, H); }
+}
+document.body.append(canvas); seek(0);
+window.video = { canvas, seconds: T.end, poster: POSTER, seek, voice, cuts: T, score: () => renderScore({ seconds: T.end, voice, gain: 1 }, (s) => score(s, T, { said, done, V, FULL, noises })) };
+</script>
+</body>
+</html>

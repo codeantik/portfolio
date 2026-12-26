@@ -34,7 +34,8 @@ function HeroSection() {
         <Moon className="moon-rise w-full" />
       </m.div>
       <InkBirds />
-      <m.div style={{ y: farY }} className="absolute inset-0"><Ridge far className="h-[38%]" /></m.div>
+      {/* Clipped here too: the section itself lets its content out during the trick. */}
+      <div className="absolute inset-0 overflow-clip"><m.div style={{ y: farY }} className="absolute inset-0"><Ridge far className="h-[38%]" /></m.div></div>
       <Mist className="h-1/2" />
 
       {/* Composed like a tarot card: he stands in the middle, his name split either side of the hat. */}

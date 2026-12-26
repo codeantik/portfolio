@@ -9,6 +9,7 @@ import Certifications from "./components/homepage/certifications";
 import ContactSection from "./components/homepage/contact";
 import Education from "./components/homepage/education";
 import Experience from "./components/homepage/experience";
+import Film from "./components/homepage/film";
 import HeroSection from "./components/homepage/hero-section";
 import Projects from "./components/homepage/projects";
 import Learning from "./components/homepage/learning";
@@ -57,6 +58,7 @@ export default function Home() {
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, "\\u003c") }} />
       <HeroSection />
+      <Film />
       <AboutSection />
       <SoftSkills />
       <Experience />
