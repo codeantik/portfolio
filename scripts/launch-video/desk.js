@@ -56,7 +56,19 @@ const sheet = (w, h, z, n = 36) => { const s = new THREE.PlaneGeometry(w, h, n, 
 // ---------- his resume
 export const page = new THREE.Group(); scene.add(page); page.position.z = 0.6;
 const rise = (u, v) => 13 * clamp((Math.abs(u) + Math.abs(v) - 1.62) / 0.38) ** 2 * (u > 0 === v > 0 ? 1 : 0.45);
-{ const map = new THREE.Texture(scan); Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: aniso, needsUpdate: true }); add(sheet(PW, PH, rise, 60), paper(map, { color: "#fbf7f2" }), { on: page }); }
+{ // Replace the omitted job block, including its dates, before mapping the page.
+  const sheetImage = document.createElement("canvas");
+  sheetImage.width = scan.width; sheetImage.height = scan.height;
+  const ctx = sheetImage.getContext("2d");
+  ctx.scale(scan.width / PW, scan.height / PH);
+  ctx.drawImage(scan, 0, 0, PW, PH);
+  const top = find("Full Stack Developer Intern")[1] - 5;
+  const bottom = find("Projects", "Full Stack Developer Intern")[1] - 6;
+  ctx.fillStyle = "white"; ctx.fillRect(0, top, PW, bottom-top);
+  ctx.fillStyle = "#231931"; ctx.fillRect(45, top+9, PW-90, bottom-top-18);
+  ctx.fillStyle = "#dcfa54"; ctx.font = "bold 14px monospace"; ctx.textAlign = "center";
+  ctx.fillText("DESIGN    →    BUILD    →    SHIP    →    MAINTAIN", PW/2, (top+bottom)/2+5);
+  const map = new THREE.Texture(sheetImage); Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: aniso, needsUpdate: true }); add(sheet(PW, PH, rise, 60), paper(map, { color: "#fbf7f2" }), { on: page }); }
 
 /** Everything that makes a noise here, for the score: [what, from, to]. */
 export const noises = [];

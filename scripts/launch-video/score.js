@@ -1,4 +1,4 @@
-import { beat as B, hits } from "./motion.js";
+import { beat as B, hits, wipes } from "./motion.js";
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 
 export function score(s, T, { said, done, V, FULL, noises }) {
@@ -8,30 +8,40 @@ export function score(s, T, { said, done, V, FULL, noises }) {
   // The band stops at these moments and comes in again after them.
   const thump = said("defence", "defen"), HUSH = [[said("college", "far") - 0.1, done("college") + 0.35], [said("neki", "fifty") - 0.15, done("neki") + 0.2], [said("owner", "hundred") - 0.25, done("owner") + 0.35], [said("agent", "more") - 0.25, done("agent") + 0.3], [said("defence", "tax") - 0.3, thump + 0.6], [said("claim", "family") - 0.1, done("claim") + 0.4], [V.hat.at - 0.4, T.end]], quiet = (t) => HUSH.some(([a, b]) => t > a && t < b);
   const last = V.hat.at - 0.4;
-  // Sixteenth-note pocket, octave pickups and clipped dominant ninths.
-  const chords=[[38,53,57,60,64],[43,53,59,62,69],[34,53,57,62,65],[33,55,61,64,71]];
+  // Two-step drums, a floating minor ninth pad and a delayed glass synth.
+  const changes=[[37,52,56,59,63],[33,52,56,59,61],[40,51,56,59,66],[35,54,57,61,63]];
   for(let bar=0;bar*4*B<last;bar++){
-    const [root,...notes]=chords[[0,0,1,1,0,2,1,3][bar%8]];
-    const thin=bar%8===6 || bar===0 || bar===31;
+    const [root,...chord]=changes[Math.floor(bar/2)%4];
+    const start=bar*4*B;
+    const sparse=start<T.resume || (start>T.tax && start<T.anime) || start>T.check;
+    if(bar%2===0&&!quiet(start)) s.pad(start,chord.map(hz),7.6*B,.025,1450);
     for(let i=0;i<16;i++){
-      const t=(bar*4+i/4)*B+(i%2)*.014;
-      if(t>=last||quiet(t)) continue;
-      if((thin?[0,10]:bar%2?[0,3,7,10,14]:[0,6,8,11]).includes(i)) s.kick(t,.34);
-      if(i===4||i===12){ s.snare(t,.14); s.clap(t+.012,.065); }
-      if(!thin && (i%2===0||i===7||i===15)) s.hat(t,i%4===2?.045:.019,i===14);
-      const line=bar%2?{0:0,3:12,6:7,7:10,10:0,14:12,15:7}:{0:0,3:7,6:12,8:0,11:10,13:7};
-      if(i in line && (!thin||i%2===0)){
-        const f=hz(root+line[i]), dur=i===0?.47:.21;
-        s.sub(t,f,dur,.19,f*1.04);
-        s.tone(t,f*2,{type:"triangle",attack:.003,vol:.14,decay:dur*.7,cut:850});
-        s.koto(t,f*2,.105,.955);
+      const t=start+B*i/4+(i%2?.022:0);
+      if(t>=last||quiet(t))continue;
+      if((sparse?[0]:bar%2?[0,7,10]:[0,6,11]).includes(i)){
+        s.kick(t,sparse?.18:.32);
+        const f=hz(root+(i===7?7:0));
+        s.sub(t,f,i===0?.68:.36,.185,f*1.1);
+        s.tone(t,f*2,{vol:.09,type:"triangle",attack:.018,decay:.32,cut:470});
       }
-      if(!thin && [2,5,9,14].includes(i)) s.clav(t,notes.map(hz),i===9?.18:.085,.042,i===5?950:1950);
-      if(i===0 && bar%2===0) piano(t,notes,1.35,.038);
-      if(bar%4===3 && [6,10,13].includes(i)) s.brass(t,notes.slice(1).map(n=>hz(n+(i===10?2:0))),.16,.033);
+      if(!sparse){
+        if(i===4||i===12){s.snap(t,.15);s.snare(t,.082);}
+        if([2,5,8,10,13,15].includes(i))s.hat(t,i%2?.016:.037,i===10);
+        if(i===3||i===14)s.hiss(t,{from:1800,to:550,decay:.045,vol:.05,q:4});
+      }
+      const seq=bar%2?[[2,2],[5,1],[10,0]]:[[0,0],[3,2],[7,3],[13,1]];
+      for(const [step,j] of seq)if(step===i&&(!sparse||j%2===0)){
+        const f=hz(chord[j]+(bar%8===7?12:0));
+        for(const [delay,vol] of [[0,.066],[.75,.021],[1.5,.009]]){
+          const at=t+delay*B;
+          s.tone(at,f,{attack:.012,decay:.45,vol,send:.42});
+          s.tone(at,f*3.01,{attack:.004,decay:.095,vol:vol*.29,send:.22});
+        }
+      }
     }
   }
   for(const [t] of hits){ s.whoosh(t-.12,.25,.047); s.snap(t+.22,.13); }
+  for(const t of wipes) s.whoosh(t-.32,.55,.065);
   // Paper, pencil, marker: whatever happens on the desk is heard
   for (const [what, a, b] of noises) {
     if (what === "scratch") s.scratch(a, b - a, 0.062, 4600, 11); if (what === "swipe") { s.hiss(a, { vol: 0.09, attack: (b - a) * 0.5, decay: (b - a) * 0.6, from: 1900, to: 2700, q: 1.6 }); }
@@ -45,5 +55,5 @@ export function score(s, T, { said, done, V, FULL, noises }) {
   // The room: gas in the lamp, a clock somewhere
   s.hiss(0, { vol: 0.008, attack: 1, decay: T.end, from: 900, q: 0.3 }); for (let t = 0.4, i = 0; t < T.end - 1; t += 1, i++) s.hiss(t, { vol: 0.02, decay: 0.012, from: i % 2 ? 2900 : 3700, q: 6, send: 0.3 });
   // The hat comes off. That is the end of the tune, too
-  { const off = V.hat.at + 0.55; s.hiss(off, { vol: 0.07, attack: 0.15, decay: 0.3, from: 1200, to: 700, q: 0.5 }); const t = done("hat") + 0.12; [[0, 72], [0.2, 76], [0.4, 79]].forEach(([d, n]) => bell(t + d, n, 0.09)); s.snap(t + 0.62, 0.2); piano(t + 0.85, [53, 57, 60, 64, 69], 2.4, 0.06); bass(t + 0.85, 29, 0.42); bell(t + 0.85, 84, 0.09); }
+  { const off = V.hat.at + 0.55; s.hiss(off, { vol: 0.07, attack: 0.15, decay: 0.3, from: 1200, to: 700, q: 0.5 }); const t = done("hat") + 0.12; [[0, 68], [0.2, 71], [0.4, 75]].forEach(([d, n]) => bell(t + d, n, 0.09)); s.snap(t + 0.62, 0.2); piano(t + 0.85, [52, 56, 59, 63], 2.4, 0.06); bass(t + 0.85, 37, 0.42); bell(t + 0.85, 80, 0.09); }
 }

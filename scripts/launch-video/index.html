@@ -14,7 +14,8 @@ import { W, H, INK, PAPER, BLOOD, BRIGHT, GAS, MIST, BODY, FONT, canvas, g, clam
 import { castMystic, during, lips } from "./mystic.js";
 import { loadVoice, renderScore } from "./kit.js";
 import { score } from "./score.js";
-import { motion } from "./motion.js";
+import { direct } from "./cues.js";
+import { motion, sync, camera } from "./motion.js";
 await Promise.all([`700 40px ${FONT}`, `600 40px ${BODY}`, `400 40px ${BODY}`, `italic 400 40px ${BODY}`, '400 40px "Kalam"', '700 40px "Kalam"'].map((f) => document.fonts.load(f, "Aa")));
 const { film, find, leaf, mark, noises, note, page, pen, put, spot, swipe, tablet } = await import("./desk.js"); // it paints with the fonts, so they come first
 
@@ -25,6 +26,8 @@ const DIGITS = { two: "2", three: "3", four: "4", thirty: "30", fifty: "50", hun
 /** When he says a word of a line, by how it begins. */
 const said = (id, word) => { const hit = V[id].words.find(([w]) => [word, DIGITS[word] ?? word].some((s) => w.toLowerCase().startsWith(s.toLowerCase()))); if (!hit) throw new Error(`"${word}" is not heard in ${id}: ${V[id].words.map(([w]) => w).join(" ")}`); return V[id].at + hit[1]; };
 const done = (id) => V[id].at + V[id].seconds;
+sync(T, said);
+const director = direct(said);
 
 // ---------- the real screens, from capture.mjs
 const rects = await (await fetch("screens/rects.json")).json(), many = (name, n) => Promise.all(Array.from({ length: n + 1 }, (_, i) => image(`screens/${name}${String(i).padStart(2, "0")}.jpg`)));
@@ -46,7 +49,6 @@ const slot = (x, y) => { const [a, b] = spot(x, y); return { x: a, y: b }; };
 // ---------- what the pencil does
 put(page, (t) => { const k = 1 - out(span(t, T.resume + 0.25, 1.1)); page.position.set(260 * k, -1500 * k, 0.6 + 40 * k); page.rotation.z = -0.35 * k; });
 mark("line", find("Computer Science and Engineering"), said("college", "computer"), said("college", "computer") + 0.7); mark("ring", find("2000+"), said("college", "2000"), said("college", "2000") + 0.6);
-mark("line", find("average deployment time"), said("signzy", "average"), said("signzy", "average") + 0.8); mark("ring", find("30%"), said("signzy", "30"), said("signzy", "30") + 0.5);
 mark("line", find("one of two developers"), said("neki", "two"), said("neki", "two") + 0.75);
 mark("line", find("half of Phase 2 within 4 months"), said("owner", "four"), said("owner", "four") + 1.3);
 for (const [word, phrase] of [["data", "data models"], ["API", "backend APIs"], ["front", "frontend"], ["infra", "infrastructure"], ["test", "testing"]]) { const from = said("owner", word) - 0.05; mark("line", find(phrase, "end-to-end"), from, from + 0.34); }
@@ -60,12 +62,8 @@ const INKY = "#1b1230", RED = "#b8102c";
 /** A tree that grows level by level. */
 const tree = (c, x, y, depth, w, h, grown) => { const at = (d, i) => [x + ((i + 0.5) / 2 ** d - 0.5) * w, y + d * h]; c.strokeStyle = INKY; c.lineWidth = 1.6; c.lineCap = "round"; for (let d = 1; d < depth; d++) for (let i = 0; i < 2 ** d; i++) { const k = clamp(grown - d + 0.5) , [ax, ay] = at(d - 1, i >> 1), [bx, by] = at(d, i); if (k) { c.beginPath(); c.moveTo(ax, ay); c.lineTo(mix(ax, bx, k), mix(ay, by, k)); c.stroke(); } } for (let d = 0; d < depth; d++) for (let i = 0; i < 2 ** d; i++) { const k = back(clamp((grown - d) * 2)), [ax, ay] = at(d, i); if (grown > d) { c.beginPath(); c.arc(ax, ay, Math.max(0, (d ? 5.6 : 6.6) * k), 0, 7); c.fillStyle = d ? "#f1f6c4" : RED; c.fill(); c.stroke(); } } };
 const steps = (t, from, dur, n = 40) => Math.round(span(t, from, dur) * n) / n;
-{ const from = said("college", "solved"), work = said("college", "real"); leaf({ ...slot(214, 640), w: 156, h: 156, turn: 0.04, from, to: T.signzy + 0.2, key: (t) => steps(t, from + 0.1, 1.5), draw: (c, k) => { note(c, 156, 156); pen(c, "practice", 78, 34, 25); tree(c, 78, 58, 4, 128, 26, k * 4.6); } });
-  leaf({ ...slot(392, 636), w: 156, h: 156, turn: -0.05, from: work, to: T.signzy + 0.28, key: (t) => steps(t, work + 0.5, 0.5), draw: (c, k) => { note(c, 156, 156); pen(c, "work", 78, 34, 25); tree(c, 78, 88, 1, 100, 20, k * 1.5); } }); }
-{ const from = T.signzy + 0.75, cut = said("signzy", "30"), bye = said("signzy", "nobody"); leaf({ ...slot(452, 312), w: 172, h: 150, turn: -0.05, from, to: T.neki + 0.3, key: (t) => steps(t, from + 0.2, 1.1) + 10 * steps(t, cut, 0.5) + 100 * steps(t, bye + 0.2, 0.5), draw: (c, _, t) => {
-  note(c, 172, 150); pen(c, "Deploying…", 86, 40, 26); const full = 140, k = smooth(span(t, cut, 0.5)), load = span(t, from + 0.2, 1.1), wave = span(t, bye + 0.2, 0.5); c.lineWidth = 2; c.strokeStyle = INKY; c.fillStyle = INKY; c.strokeRect(16, 58, mix(full, full * 0.7, k), 24); c.save(); c.beginPath(); c.rect(16, 58, mix(full, full * 0.7, k), 24); c.clip(); for (let i = 0; i < 30; i++) if (i / 30 < load) { c.beginPath(); c.moveTo(18 + i * 4.8, 80); c.lineTo(23 + i * 4.8, 60); c.stroke(); } c.restore();
-  if (k) { c.save(); c.translate(16 + full * 0.85 + k * 5, 70 + k * k * 34); c.rotate(k * 0.35); c.strokeStyle = RED; c.strokeRect(-full * 0.15, -12, full * 0.3, 24); pen(c, "30%", 0, 6, 17, { color: RED }); c.restore(); } if (wave) { c.globalAlpha = wave; pen(c, "bye!", 60, 122, 28, { color: RED }); c.globalAlpha = 1; }
-} }); }
+{ const from = said("college", "solved"), work = said("college", "real"); leaf({ ...slot(214, 640), w: 156, h: 156, turn: 0.04, from, to: T.neki + 0.2, key: (t) => steps(t, from + 0.1, 1.5), draw: (c, k) => { note(c, 156, 156); pen(c, "practice", 78, 34, 25); tree(c, 78, 58, 4, 128, 26, k * 4.6); } });
+  leaf({ ...slot(392, 636), w: 156, h: 156, turn: -0.05, from: work, to: T.neki + 0.28, key: (t) => steps(t, work + 0.5, 0.5), draw: (c, k) => { note(c, 156, 156); pen(c, "work", 78, 34, 25); tree(c, 78, 88, 1, 100, 20, k * 1.5); } }); }
 { const from = said("neki", "so") - 0.1, all = said("owner", "hundred"); leaf({ ...slot(212, 206), w: 146, h: 146, turn: 0.05, from, to: T.agent + 0.25, key: (t) => steps(t, said("neki", "fifty"), 0.6) + 10 * steps(t, all, 0.6), draw: (c, _, t) => {
   note(c, 146, 146); pen(c, "Who broke it?", 73, 28, 18.5); const k = smooth(span(t, said("neki", "fifty"), 0.6)), f = smooth(span(t, all, 0.6)), a = -Math.PI / 2, b = a + Math.PI * (k + f); c.save(); c.translate(73, 87); c.beginPath(); c.arc(0, 0, 45, 0, 7); c.lineWidth = 2; c.strokeStyle = INKY; c.fillStyle = "#f1f6c4"; c.fill(); if (k) { c.fillStyle = RED; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 45, a, b); c.closePath(); c.fill(); c.stroke(); } c.beginPath(); c.arc(0, 0, 45, 0, 7); c.stroke(); if (k > 0.8) pen(c, "me", mix(22, 0, f), 8, mix(21, 34, f), { color: "#fff" }); if (k > 0.8 && f < 0.4) pen(c, "not me", -22, 5, 13); c.restore();
 } }); }
@@ -89,7 +87,6 @@ const steps = (t, from, dur, n = 40) => Math.round(span(t, from, dur) * n) / n;
 const over = (x, y, wide, more) => ({ ...slot(x, y), wide, tilt: 0.5, yaw: 0, roll: 0, lens: 4.5, ...more }), SHOTS = [
   [0, 0, over(330, 430, 2150, { tilt: 0.34 }), over(330, 430, 1700, { tilt: 0.34 })],
   [T.college - 0.1, 1.5, over(312, 716, 560, { yaw: 0.1, roll: 0.02 }), over(306, 712, 520, { yaw: 0.06, roll: 0.01 })],
-  [T.signzy, 1.2, over(330, 362, 540, { yaw: -0.1, roll: -0.02 }), over(326, 360, 500, { yaw: -0.06, roll: -0.012 })],
   [T.neki, 1.1, over(362, 262, 520, { yaw: 0.1, roll: 0.015 }), over(364, 262, 490, { yaw: 0.05 })],
   [said("owner", "Then") - 0.2, 1.4, over(364, 262, 500, { yaw: -0.04 }), over(368, 262, 484, { yaw: 0.02 })],
   [T.agent, 1.1, over(352, 276, 500, { yaw: 0.06, roll: 0.012 }), over(354, 278, 478, { yaw: 0.03 })],
@@ -110,11 +107,13 @@ const speech = voice.map((l) => ({ at: l.at, mouth: lips(l.buffer) })), RIG = { 
 const FULL = [[-1, T.resume + 0.15], [T.tax - 0.35, T.defence - 0.05], [T.me - 0.35, 1e9]], MOVE = 0.95, whole = (t) => Math.max(...FULL.map(([a, b]) => Math.min(a < 0 ? 1 : smooth(span(t, a, MOVE)), 1 - smooth(span(t, b, MOVE)))));
 const act = (t) => {
   const on = (from, to, a, b) => during(t, from, to, a, b), hat = said("honest", "hat"), tip = on(hat - 0.25, hat + 0.95, 0.35, 0.35), mine = on(said("honest", "facts") - 0.2, done("honest") + 0.2, 0.4, 0.4), wave = on(V.hello.at - 0.25, said("hello", "lead") - 0.1, 0.45, 0.5), give = on(V.resume.at - 0.1, done("resume") + 0.3, 0.5, 0.5);
-  const off = V.hat.at + 0.55, lift = smooth(span(t, off, 0.5)), bow = on(off + 0.75, off + 2.2, 0.6, 0.6), stern = on(said("defence", "tax") - 0.1, said("defence", "every") - 0.2, 0.4, 0.5), jokes = [[said("college", "real"), done("college")], [said("signzy", "nobody"), done("signzy")], [said("neki", "fifty"), done("neki")], [said("owner", "hundred") - 0.2, done("owner")], [said("agent", "more") - 0.1, done("agent")], [said("claim", "family") - 0.3, done("claim")]].reduce((s, [a, b]) => s + on(a, b + 0.55, 0.35, 0.4), 0);
+  const off = V.hat.at + 0.55, lift = smooth(span(t, off, 0.5)), bow = on(off + 0.75, off + 2.2, 0.6, 0.6), stern = on(said("defence", "tax") - 0.1, said("defence", "every") - 0.2, 0.4, 0.5), jokes = [[said("college", "real"), done("college")], [said("neki", "fifty"), done("neki")], [said("owner", "hundred") - 0.2, done("owner")], [said("agent", "more") - 0.1, done("agent")], [said("claim", "family") - 0.3, done("claim")]].reduce((s, [a, b]) => s + on(a, b + 0.55, 0.35, 0.4), 0);
   const count = on(said("me", "plan") - 0.3, done("me") + 0.1, 0.4, 0.5), ask = on(V.check.at - 0.2, said("check", "please") - 0.1, 0.4, 0.5), hello = on(said("check", "say") - 0.2, done("check") + 0.35, 0.35, 0.45), job = on(V.tax.at, done("tax") + 0.2, 0.5, 0.5), grip = on(off - 0.55, 1e6, 0.45), tippy = on(hat - 0.55, hat + 1.2, 0.35, 0.35);
   const right = [["brim", Math.max(grip, tippy)], ["wave", Math.max(wave, hello)], ["claim", Math.max(stern, count)], ["greet", Math.max(give, job)]].reduce((a, b) => (b[1] > a[1] ? b : a)), left = [["heart", mine], ["palm", ask]].reduce((a, b) => (b[1] > a[1] ? b : a));
   const look = whole(t) < 0.5 ? 1 : 0; // from the corner he glances at the page
-  return { right, left, hat: 0.24 * tip + 0.34 * lift, lift: 0.03 * tip + 0.15 * lift, nod: 0.12 * tip + 0.12 * bow + 0.06 * stern, smirk: 0.45 + 0.5 * clamp(jokes) + 0.3 * tip - 0.5 * stern, brow: 0.25 + 0.6 * clamp(jokes) + 0.4 * wave + 0.5 * tip - 0.35 * stern, grin: 0.5 * hello + 0.35 * wave, wink: on(done("honest") - 0.05, done("honest") + 0.4, 0.12, 0.16), turn: look * (-0.16 + 0.1 * Math.sin(t * 0.9)) * (1 - clamp(jokes)) + 0.05 * Math.sin(t * 0.7), gaze: [look * -0.55 * (1 - clamp(jokes)) * (0.5 + 0.5 * Math.sin(t * 1.1)), look * 0.1], tilt: 0.05 * clamp(jokes) + 0.03 * Math.sin(t * 0.6), bow: 0.35 * bow };
+  const {k=0,pose,hand,u=0}=director.action(t);
+  const lens=pose==="lens"?k:0, chin=pose==="chin"?k:0;
+  return { right, left, ...(hand?{[hand]:[pose,k]}:{}), flash:lens*Math.exp(-100*(u-.52)**2), squint:.55*chin, body:-.15*k, hat: 0.24 * tip + 0.34 * lift, lift: 0.03 * tip + 0.15 * lift, nod: .12*chin+.08*k*Math.sin(6*u)+0.12 * tip + 0.12 * bow + 0.06 * stern, smirk: 0.45 + 0.5 * clamp(jokes) + 0.3 * tip - 0.5 * stern, brow: .65*lens-.7*chin+0.25 + 0.6 * clamp(jokes) + 0.4 * wave + 0.5 * tip - 0.35 * stern, grin: 0.5 * hello + 0.35 * wave, wink: on(done("honest") - 0.05, done("honest") + 0.4, 0.12, 0.16), turn: -.16*k+look * (-0.16 + 0.1 * Math.sin(t * 0.9)) * (1 - clamp(jokes)) + 0.05 * Math.sin(t * 0.7), gaze: [look * -0.55 * (1 - clamp(jokes)) * (0.5 + 0.5 * Math.sin(t * 1.1)), look * 0.1], tilt: .14*chin-.09*lens+0.05 * clamp(jokes) + 0.03 * Math.sin(t * 0.6), bow: 0.35 * bow };
 };
 // His room: papered wall, a window with the site's own night in it, a gas lamp.
 const GLASS = new Path2D("M1120 1500V560Q1120 40 1650 -60Q2180 40 2180 560V1500Z"), WALL = el(W, H, (c) => {
@@ -131,7 +130,8 @@ function room(t) { // painted once a frame, half size: it is out of focus anyway
 const FACE = [1100, 660], SPOT = [W - 316, H - 292], R = 232;
 /** Him and his room, seen through a round window that grows with k until it is the whole picture. */
 function host(t, k) {
-  const c = him(t, act), push = 1 + 0.035 * Math.sin(t * 0.21), s = mix(0.58, push, k), x = mix(SPOT[0], 1690, k), y = mix(SPOT[1] + 30, FACE[1] + 10, k), r = mix(R, 1900, into(k) * 0.35 + k * 0.65), cx = mix(SPOT[0], W / 2, k), cy = mix(SPOT[1], H / 2, k);
+  const pop=(director.action(t).k??0)*(1-k), px=SPOT[0]-220*pop, py=SPOT[1]-256*pop;
+  const c = him(t, act), push = 1 + 0.035 * Math.sin(t * 0.21), s = mix(0.58+.16*pop, push, k), x = mix(px, 1690, k), y = mix(py + 30, FACE[1] + 10, k), r = mix(R+186*pop, 1900, into(k) * 0.35 + k * 0.65), cx = mix(px, W / 2, k), cy = mix(py, H / 2, k);
   g.save(); if (k < 1) { g.save(); g.shadowColor = "rgba(6,2,8,.75)"; g.shadowBlur = 60; g.shadowOffsetY = 22; g.fillStyle = INK; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.restore(); }
   g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip(); const b = mix(0.62, 1.02 + 0.02 * Math.sin(t * 0.21), smooth(clamp(k * 2))), fit = (at, c, size) => Math.max(Math.min(at, Math.max(0, c - r)), Math.min(size, c + r) - size * b); g.drawImage(scenery, 0, 0, W / 2, H / 2, fit(cx - mix(1690, W / 2, k) * b, cx, W), fit(cy - mix(500, H / 2, k) * b, cy, H), W * b, H * b); g.restore();
   if (k < 1) { g.lineWidth = mix(11, 0.1, k); g.strokeStyle = PAPER; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }
@@ -155,8 +155,8 @@ const POSTER = T.end + 5, posed = () => ({ right: ["brim", 1], hat: 0.14, lift: 
 function seek(t) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none";
   if (t >= POSTER - 1) { room(2); g.drawImage(scenery, 0, 0, W, H); g.drawImage(him(t, posed), 1700 - FACE[0], 6); text(9, 0, "Hi, I’m Ankit.", 150, 640, 200, { font: BODY, weight: 600 }); line(9, 0, "This is my resume,", 158, 800, 108); line(9, 0, "the short version.", 158, 918, 108); return finish(t); }
-  const k = whole(t); room(t); if (k < 1) g.drawImage(film(t, view), 0, 0); host(t, k); if (k > 0.5) titles(t);
-  motion(g,t); finish(t); const dark = Math.max(1 - span(t, 0, 0.5), span(t, T.end - 0.75, 0.65)); if (dark > 0) { g.fillStyle = `rgba(8,3,10,${dark})`; g.fillRect(0, 0, W, H); }
+  g.save(); camera(g,t); const k = whole(t); room(t); if (k < 1) g.drawImage(film(t, view), 0, 0); host(t, k); if (k > 0.5) titles(t);
+  g.restore(); director.draw(g,t); motion(g,t); finish(t); const dark = Math.max(1 - span(t, 0, 0.5), span(t, T.end - 0.75, 0.65)); if (dark > 0) { g.fillStyle = `rgba(8,3,10,${dark})`; g.fillRect(0, 0, W, H); }
 }
 document.body.append(canvas); seek(0);
 window.video = { canvas, seconds: T.end, poster: POSTER, seek, voice, cuts: T, score: () => renderScore({ seconds: T.end, voice, gain: 1 }, (s) => score(s, T, { said, done, V, FULL, noises })) };
