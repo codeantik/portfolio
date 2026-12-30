@@ -24,6 +24,7 @@ export const metadata = {
   title: { default: title, template: '%s | Ankit Singh' },
   description,
   applicationName: 'Ankit Singh',
+  other: { 'google-adsense-account': 'ca-pub-5512892550897636' },
   authors: [{ name: 'Ankit Singh', url: SITE }],
   creator: 'Ankit Singh',
   publisher: 'Ankit Singh',
